@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+
+        <!-- ════════════════════════════════════════════════════
+             clinic.appointment — 3 rules berlapis
+        ════════════════════════════════════════════════════ -->
+
+        <!-- Rule 1: Company isolation — asisten & manager hanya lihat company sendiri -->
+        <record id="rule_appt_company_isolation" model="ir.rule">
+            <field name="name">Appointment: isolasi per company</field>
+            <field name="model_id" ref="model_clinic_appointment"/>
+            <field name="groups" eval="[(4, ref('clinic_group_assistant')),
+                                        (4, ref('clinic_group_manager'))]"/>
+            <field name="domain_force">
+                ['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]
+            </field>
+            <field name="perm_read"   eval="True"/>
+            <field name="perm_write"  eval="True"/>
+            <field name="perm_create" eval="True"/>
+            <field name="perm_unlink" eval="True"/>
+        </record>
+
+        <!-- Rule 2: Dokter hanya lihat appointment doctor_id = dirinya sendiri -->
+        <record id="rule_appt_doctor_own" model="ir.rule">
+            <field name="name">Appointment: dokter hanya milik sendiri</field>
+            <field name="model_id" ref="model_clinic_appointment"/>
+            <field name="groups" eval="[(4, ref('clinic_group_doctor'))]"/>
+            <field name="domain_force">
+                [('doctor_id.user_id', '=', user.id),
+                 '|', ('company_id', '=', False), ('company_id', 'in', company_ids)]
+            </field>
+        </record>
+
+        <!-- Rule 3: Pasien (portal) hanya lihat appointment sendiri -->
+        <record id="rule_appt_patient_own" model="ir.rule">
+            <field name="name">Appointment: pasien hanya milik sendiri</field>
+            <field name="model_id" ref="model_clinic_appointment"/>
+            <field name="groups" eval="[(4, ref('base.group_portal'))]"/>
+            <field name="domain_force">
+                [('patient_id', '=', user.partner_id.id)]
+            </field>
+        </record>
+
+        <!-- ════════════════════════════════════════════════════
+             clinic.wa.template
+        ════════════════════════════════════════════════════ -->
+
+        <record id="rule_wa_template_company" model="ir.rule">
+            <field name="name">WA Template: isolasi per company</field>
+            <field name="model_id" ref="model_clinic_wa_template"/>
+            <field name="groups" eval="[(4, ref('clinic_group_manager')),
+                                        (4, ref('clinic_group_assistant'))]"/>
+            <field name="domain_force">
+                ['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]
+            </field>
+        </record>
+
+        <!-- ════════════════════════════════════════════════════
+             clinic.wa.queue
+        ════════════════════════════════════════════════════ -->
+
+        <record id="rule_wa_queue_company" model="ir.rule">
+            <field name="name">WA Queue: isolasi per company</field>
+            <field name="model_id" ref="model_clinic_wa_queue"/>
+            <field name="groups" eval="[(4, ref('clinic_group_manager'))]"/>
+            <field name="domain_force">
+                ['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]
+            </field>
+        </record>
+
+        <!-- ════════════════════════════════════════════════════
+             clinic.push.subscription
+        ════════════════════════════════════════════════════ -->
+
+        <!-- Pasien hanya lihat/kelola subscription sendiri -->
+        <record id="rule_push_sub_patient_own" model="ir.rule">
+            <field name="name">Push Subscription: pasien hanya milik sendiri</field>
+            <field name="model_id" ref="model_clinic_push_subscription"/>
+            <field name="groups" eval="[(4, ref('base.group_portal'))]"/>
+            <field name="domain_force">
+                [('partner_id', '=', user.partner_id.id)]
+            </field>
+        </record>
+
+        <record id="rule_push_sub_company" model="ir.rule">
+            <field name="name">Push Subscription: isolasi per company</field>
+            <field name="model_id" ref="model_clinic_push_subscription"/>
+            <field name="groups" eval="[(4, ref('clinic_group_manager'))]"/>
+            <field name="domain_force">
+                ['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]
+            </field>
+        </record>
+
+    </data>
+</odoo>

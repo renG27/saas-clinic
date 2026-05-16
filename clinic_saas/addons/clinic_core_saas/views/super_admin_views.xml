@@ -1,0 +1,325 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+<!-- ══════════════════════════════════════════════════════════════
+     SUPER ADMIN PANEL — Clinic SaaS
+     Hanya visible untuk group base.group_system (Odoo Administrator)
+     Semua setup yang tadinya via CLI, sekarang via UI ini
+══════════════════════════════════════════════════════════════ -->
+
+<!-- ── Model: clinic.saas.config (transient — wizard) ──────── -->
+<!-- Kita pakai ir.config_parameter langsung via custom form view -->
+
+<!-- ══════════════════════════════════════════════════════════════
+     1. COMPANY / KLINIK MANAGEMENT
+     Form company di-extend dengan tab Super Admin
+══════════════════════════════════════════════════════════════ -->
+
+<record id="view_company_superadmin_extend" model="ir.ui.view">
+    <field name="name">res.company.superadmin</field>
+    <field name="model">res.company</field>
+    <field name="inherit_id" ref="view_company_clinic_settings"/>
+    <field name="arch" type="xml">
+        <!-- Tambah field subdomain ke tab Klinik Settings yang sudah ada -->
+        <xpath expr="//group[@string='Identitas']" position="before">
+            <group string="SaaS Subdomain">
+                <field name="clinic_subdomain"
+                       placeholder="rsudkota (tanpa spasi, huruf kecil)"/>
+                <div class="text-muted" colspan="2" style="font-size:0.85rem;padding-bottom:8px;">
+                    Dev: diakses via
+                    <code>localhost:8080?company_id=<field name="id" readonly="1" nolabel="1"/></code>
+                    &lt;br/&gt;
+                    Prod: diakses via
+                    <code><field name="clinic_subdomain" readonly="1" nolabel="1"/>.[base_domain]</code>
+                </div>
+            </group>
+        </xpath>
+    </field>
+</record>
+
+<!-- ── List view semua klinik (untuk super admin) ─────────── -->
+<record id="view_company_clinic_list" model="ir.ui.view">
+    <field name="name">res.company.clinic.list</field>
+    <field name="model">res.company</field>
+    <field name="arch" type="xml">
+        <list string="Semua Klinik" decoration-muted="not active">
+            <field name="name"/>
+            <field name="clinic_subdomain"/>
+            <field name="wa_session_status" widget="badge"
+                   decoration-success="wa_session_status == 'connected'"
+                   decoration-danger="wa_session_status == 'disconnected'"
+                   decoration-warning="wa_session_status == 'not_init'"/>
+            <field name="push_enabled" widget="boolean_toggle"/>
+            <field name="active" widget="boolean_toggle"/>
+        </list>
+    </field>
+</record>
+
+<!-- ── Action: buka semua klinik ─────────────────────────── -->
+<record id="action_superadmin_clinics" model="ir.actions.act_window">
+    <field name="name">Kelola Semua Klinik</field>
+    <field name="res_model">res.company</field>
+    <field name="view_mode">list,form</field>
+    <field name="views">[(ref('view_company_clinic_list'), 'list'), (False, 'form')]</field>
+    <field name="context">{'active_test': False}</field>
+    <field name="help" type="html">
+        <p class="o_view_nocontent_smiling_face">
+            Belum ada klinik. Klik "Baru" untuk tambah klinik pertama.
+        </p>
+    </field>
+</record>
+
+<!-- ══════════════════════════════════════════════════════════════
+     2. SYSTEM CONFIG WIZARD
+     Ganti manual ir.config_parameter dengan form yang ramah
+══════════════════════════════════════════════════════════════ -->
+
+<record id="view_clinic_system_config_form" model="ir.ui.view">
+    <field name="name">clinic.system.config.form</field>
+    <field name="model">clinic.system.config</field>
+    <field name="arch" type="xml">
+        <form string="System Configuration">
+            <sheet>
+
+                <!-- ── App Environment ──────────────────────── -->
+                <group string="🌍 Environment">
+                    <field name="app_env" widget="radio"/>
+                    <field name="base_domain"
+                           placeholder="klinikku.com"
+                           invisible="app_env != 'prod'"/>
+                    <div class="alert alert-info" invisible="app_env != 'dev'" colspan="2">
+                        <b>Mode DEV:</b> Setiap klinik diakses via
+                        <code>localhost:8080/patient/dashboard?company_id=X</code>.
+                        Tidak perlu domain atau SSL.
+                    </div>
+                    <div class="alert alert-warning" invisible="app_env != 'prod'" colspan="2">
+                        <b>Mode PROD:</b> Pastikan DNS wildcard
+                        <code>*.klinikku.com</code> sudah pointing ke server ini
+                        dan wildcard SSL cert sudah terpasang di <code>./ssl/</code>.
+                    </div>
+                </group>
+
+                <!-- ── VAPID Web Push ────────────────────────── -->
+                <group string="🔔 Web Push Notification (VAPID)">
+                    <div class="alert alert-info" colspan="2" style="margin-bottom:12px;">
+                        Generate key di terminal: <code>npx web-push generate-vapid-keys</code>
+                        lalu paste hasilnya di bawah.
+                    </div>
+                    <field name="vapid_public_key"
+                           placeholder="BNxxx... (dari npx web-push generate-vapid-keys)"/>
+                    <field name="vapid_private_key"
+                           password="True"
+                           placeholder="xxx... (private, jangan dishare)"/>
+                    <field name="vapid_claims_email"
+                           placeholder="admin@klinikku.com"/>
+                    <div invisible="not vapid_public_key" colspan="2">
+                        <span class="badge bg-success">✓ VAPID Key sudah dikonfigurasi</span>
+                    </div>
+                </div>
+
+                <!-- ── WA Gateway ────────────────────────────── -->
+                <group string="📱 WhatsApp Gateway">
+                    <field name="wa_gateway_url"
+                           placeholder="http://clinic_wa_gateway:3000"/>
+                    <field name="wa_gateway_api_secret" password="True"
+                           placeholder="Secret key untuk autentikasi ke wa-gateway"/>
+                    <field name="wa_webhook_secret" password="True"
+                           placeholder="HMAC secret untuk verifikasi callback dari wa-gateway"/>
+                </group>
+
+                <!-- ── QRIS ──────────────────────────────────── -->
+                <group string="💳 QRIS Payment Gateway">
+                    <field name="qris_api_url"
+                           placeholder="https://api.provider-qris.com (kosongkan jika tidak pakai)"/>
+                    <field name="qris_api_key" password="True"/>
+                    <field name="qris_merchant_id"/>
+                    <field name="qris_webhook_secret" password="True"/>
+                </group>
+
+                <!-- ── Redis ────────────────────────────────── -->
+                <group string="⚡ Redis (WA Queue)">
+                    <field name="redis_url"
+                           placeholder="redis://:password@clinic_redis:6379"/>
+                    <div class="text-muted" colspan="2">
+                        Redis dipakai sebagai buffer queue WA outbound.
+                        Jika kosong, Odoo cron akan proses langsung dari database (lebih lambat).
+                    </div>
+                </group>
+
+            </sheet>
+            <footer>
+                <button name="action_save" type="object"
+                        string="Simpan Konfigurasi" class="btn-primary"/>
+                <button name="action_test_wa" type="object"
+                        string="Test Koneksi WA Gateway" class="btn-secondary"/>
+                <button name="action_test_push" type="object"
+                        string="Test Web Push" class="btn-secondary"/>
+                <button special="cancel" string="Batal"/>
+            </footer>
+        </form>
+    </field>
+</record>
+
+<!-- ── Action: buka system config ────────────────────────── -->
+<record id="action_clinic_system_config" model="ir.actions.act_window">
+    <field name="name">System Configuration</field>
+    <field name="res_model">clinic.system.config</field>
+    <field name="view_mode">form</field>
+    <field name="target">current</field>
+</record>
+
+<!-- ══════════════════════════════════════════════════════════════
+     3. WA SESSION MANAGER UI
+     Setup QR scan / pairing code per klinik
+══════════════════════════════════════════════════════════════ -->
+
+<record id="view_wa_session_manager_list" model="ir.ui.view">
+    <field name="name">clinic.wa.session.list</field>
+    <field name="model">res.company</field>
+    <field name="arch" type="xml">
+        <list string="WA Session Manager"
+              decoration-success="wa_session_status == 'connected'"
+              decoration-danger="wa_session_status == 'disconnected'"
+              decoration-warning="wa_session_status == 'not_init'">
+            <field name="name" string="Klinik"/>
+            <field name="clinic_subdomain" string="Subdomain"/>
+            <field name="wa_session_status" widget="badge"
+                   decoration-success="wa_session_status == 'connected'"
+                   decoration-danger="wa_session_status == 'disconnected'"
+                   decoration-warning="wa_session_status == 'not_init'"
+                   string="Status WA"/>
+            <!-- Tombol aksi per baris -->
+            <button name="action_open_wa_setup" type="object"
+                    string="Setup QR / Pairing"
+                    icon="fa-qrcode"
+                    invisible="wa_session_status == 'connected'"/>
+            <button name="action_check_wa_status" type="object"
+                    string="Refresh Status"
+                    icon="fa-refresh"/>
+            <button name="action_open_wa_setup" type="object"
+                    string="Ganti Nomor"
+                    icon="fa-exchange"
+                    invisible="wa_session_status != 'connected'"/>
+        </list>
+    </field>
+</record>
+
+<record id="action_wa_session_manager" model="ir.actions.act_window">
+    <field name="name">WA Session Manager</field>
+    <field name="res_model">res.company</field>
+    <field name="view_mode">list,form</field>
+    <field name="views">[(ref('view_wa_session_manager_list'), 'list'), (False, 'form')]</field>
+    <field name="domain">[('clinic_subdomain', '!=', False)]</field>
+    <field name="help" type="html">
+        <p class="o_view_nocontent_smiling_face">
+            Belum ada klinik dengan subdomain. Tambah klinik dulu.
+        </p>
+    </field>
+</record>
+
+<!-- ══════════════════════════════════════════════════════════════
+     4. ANALYTICS DASHBOARD (read-only, super admin)
+══════════════════════════════════════════════════════════════ -->
+
+<record id="view_clinic_analytics_list" model="ir.ui.view">
+    <field name="name">clinic.analytics.appointment.list</field>
+    <field name="model">clinic.appointment</field>
+    <field name="arch" type="xml">
+        <list string="Analytics Appointment" create="0" edit="0" delete="0">
+            <field name="company_id" string="Klinik"/>
+            <field name="appointment_date"/>
+            <field name="doctor_id"/>
+            <field name="state" widget="badge"
+                   decoration-success="state == 'done'"
+                   decoration-danger="state == 'no_show'"
+                   decoration-muted="state == 'cancel'"/>
+            <field name="source"/>
+            <field name="visit_type"/>
+        </list>
+    </field>
+</record>
+
+<record id="view_clinic_analytics_graph" model="ir.ui.view">
+    <field name="name">clinic.analytics.appointment.graph</field>
+    <field name="model">clinic.appointment</field>
+    <field name="arch" type="xml">
+        <graph string="Kunjungan per Klinik" type="bar">
+            <field name="company_id" type="row"/>
+            <field name="appointment_date" interval="week" type="col"/>
+            <field name="id" type="measure" string="Jumlah Kunjungan"/>
+        </graph>
+    </field>
+</record>
+
+<record id="view_clinic_analytics_pivot" model="ir.ui.view">
+    <field name="name">clinic.analytics.appointment.pivot</field>
+    <field name="model">clinic.appointment</field>
+    <field name="arch" type="xml">
+        <pivot string="Pivot Kunjungan">
+            <field name="company_id" type="row"/>
+            <field name="state" type="col"/>
+            <field name="id" type="measure" string="Jumlah"/>
+        </pivot>
+    </field>
+</record>
+
+<record id="action_clinic_analytics" model="ir.actions.act_window">
+    <field name="name">Analytics Semua Klinik</field>
+    <field name="res_model">clinic.appointment</field>
+    <field name="view_mode">graph,pivot,list</field>
+    <field name="domain">[]</field>
+    <field name="context">{'search_default_done': 1}</field>
+</record>
+
+<!-- ══════════════════════════════════════════════════════════════
+     5. MENU STRUCTURE — Super Admin
+══════════════════════════════════════════════════════════════ -->
+
+<!-- Menu utama Super Admin — terpisah dari menu klinik biasa -->
+<menuitem id="menu_saas_admin_root"
+          name="SaaS Admin"
+          sequence="1"
+          groups="base.group_system"
+          web_icon="clinic_core_saas,static/src/img/icon.png"/>
+
+<!-- Kelola Klinik -->
+<menuitem id="menu_saas_admin_clinics"
+          name="Kelola Klinik"
+          parent="menu_saas_admin_root"
+          action="action_superadmin_clinics"
+          sequence="10"
+          groups="base.group_system"/>
+
+<!-- WA Session Manager -->
+<menuitem id="menu_saas_admin_wa_sessions"
+          name="WA Session Manager"
+          parent="menu_saas_admin_root"
+          action="action_wa_session_manager"
+          sequence="20"
+          groups="base.group_system"/>
+
+<!-- System Config -->
+<menuitem id="menu_saas_admin_config"
+          name="System Configuration"
+          parent="menu_saas_admin_root"
+          action="action_clinic_system_config"
+          sequence="30"
+          groups="base.group_system"/>
+
+<!-- Analytics -->
+<menuitem id="menu_saas_admin_analytics"
+          name="Analytics Semua Klinik"
+          parent="menu_saas_admin_root"
+          action="action_clinic_analytics"
+          sequence="40"
+          groups="base.group_system"/>
+
+<!-- WA Queue Monitor -->
+<menuitem id="menu_saas_admin_wa_queue"
+          name="WA Queue Monitor"
+          parent="menu_saas_admin_root"
+          action="action_clinic_wa_queue"
+          sequence="50"
+          groups="base.group_system"/>
+
+</odoo>

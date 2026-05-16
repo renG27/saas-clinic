@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_bill_list" model="ir.ui.view">
+        <field name="name">clinic.bill.list</field>
+        <field name="model">clinic.bill</field>
+        <field name="arch" type="xml">
+            <list string="Tagihan" default_order="create_date desc"
+                  decoration-success="state == 'paid'"
+                  decoration-muted="state == 'cancel'">
+                <field name="name"/>
+                <field name="patient_id"/>
+                <field name="appointment_id"/>
+                <field name="total_display"/>
+                <field name="payment_method"/>
+                <field name="state" widget="badge"
+                       decoration-success="state == 'paid'"
+                       decoration-warning="state == 'draft'"
+                       decoration-muted="state == 'cancel'"/>
+                <field name="paid_at"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_bill_form" model="ir.ui.view">
+        <field name="name">clinic.bill.form</field>
+        <field name="model">clinic.bill</field>
+        <field name="arch" type="xml">
+            <form string="Tagihan">
+                <header>
+                    <button name="action_pay_cash"      string="Bayar Tunai"  type="object" class="oe_highlight" invisible="state != 'draft'"/>
+                    <button name="action_generate_qris" string="Generate QRIS" type="object" invisible="state != 'draft'"/>
+                    <button name="action_cancel"        string="Batalkan"     type="object" invisible="state == 'paid'"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,paid"/>
+                </header>
+                <sheet>
+                    <div class="oe_title"><h1><field name="name" readonly="1"/></h1></div>
+                    <group>
+                        <group>
+                            <field name="patient_id"/>
+                            <field name="appointment_id"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                        <group>
+                            <field name="payment_method"/>
+                            <field name="payment_reference" readonly="1"/>
+                            <field name="paid_at" readonly="1"/>
+                            <field name="total_display" readonly="1"/>
+                        </group>
+                    </group>
+                    <field name="line_ids">
+                        <list editable="bottom">
+                            <field name="sequence" widget="handle"/>
+                            <field name="description"/>
+                            <field name="line_type"/>
+                            <field name="qty"/>
+                            <field name="price_unit"/>
+                            <field name="subtotal" readonly="1"/>
+                        </list>
+                    </field>
+                    <template x-if="qris_code">
+                        <group string="QRIS">
+                            <field name="qris_code" readonly="1"/>
+                            <field name="qris_expiry" readonly="1"/>
+                        </group>
+                    </template>
+                </sheet>
+                <div class="oe_chatter">
+                    <field name="message_follower_ids"/>
+                    <field name="message_ids"/>
+                </div>
+            </form>
+        </field>
+    </record>
+
+    <menuitem id="menu_billing" name="Kasir"
+              parent="clinic_core_saas.menu_clinic_root"
+              sequence="50"
+              groups="clinic_core_saas.clinic_group_cashier,clinic_core_saas.clinic_group_manager"/>
+
+    <record id="action_bill_all" model="ir.actions.act_window">
+        <field name="name">Semua Tagihan</field>
+        <field name="res_model">clinic.bill</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <record id="action_cashier_portal" model="ir.actions.act_url">
+        <field name="name">POS Kasir</field>
+        <field name="url">/cashier/pos</field>
+        <field name="target">self</field>
+    </record>
+
+    <menuitem id="menu_cashier_pos"  name="POS Kasir"       parent="menu_billing" action="action_cashier_portal" sequence="5"/>
+    <menuitem id="menu_bill_all"     name="Semua Tagihan"   parent="menu_billing" action="action_bill_all"       sequence="10"/>
+</odoo>

@@ -1,0 +1,191 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="wa_session_template" name="WA Session Setup">
+        <t t-call="web.layout">
+            <t t-set="head_wa">
+                <title>Setup WhatsApp — <t t-esc="company.name"/></title>
+            </t>
+        </t>
+        <div class="clinic-portal" style="padding:2rem;max-width:600px;margin:0 auto;">
+
+            <h2 style="margin-bottom:0.25rem;">Setup WhatsApp</h2>
+            <p style="color:#636E72;margin-top:0;">
+                Hubungkan nomor WhatsApp klinik <strong><t t-esc="company.name"/></strong>
+            </p>
+
+            <div x-data="waSessionSetup()" x-init="init()" class="clinic-card">
+
+                <!-- Status -->
+                <div style="display:flex;align-items:center;gap:0.75rem;margin-bottom:1.5rem;">
+                    <div :style="`width:12px;height:12px;border-radius:50%;background:${statusColor}`"/>
+                    <span x-text="statusText" style="font-weight:600;"/>
+                </div>
+
+                <!-- Connected state -->
+                <template x-if="status === 'connected'">
+                    <div style="text-align:center;padding:2rem;">
+                        <div style="font-size:3rem;">✅</div>
+                        <div style="font-size:1.2rem;font-weight:700;margin:1rem 0;">WhatsApp Terhubung</div>
+                        <div style="color:#636E72;" x-text="'Nomor: ' + (waNumber || '-')"/>
+                    </div>
+                </template>
+
+                <!-- Setup state -->
+                <template x-if="status !== 'connected'">
+                    <div>
+                        <!-- Method selector -->
+                        <div style="display:flex;gap:0.75rem;margin-bottom:1.5rem;">
+                            <button class="clinic-btn"
+                                    :class="method === 'qr' ? 'clinic-btn-primary' : 'clinic-btn-outline'"
+                                    @click="method = 'qr'">
+                                📱 QR Code
+                            </button>
+                            <button class="clinic-btn"
+                                    :class="method === 'pair' ? 'clinic-btn-primary' : 'clinic-btn-outline'"
+                                    @click="method = 'pair'">
+                                🔢 Pairing Code
+                            </button>
+                        </div>
+
+                        <!-- QR Method -->
+                        <template x-if="method === 'qr'">
+                            <div style="text-align:center;">
+                                <template x-if="!qrImage &amp;&amp; !loading">
+                                    <button class="clinic-btn clinic-btn-primary" @click="startQR()">
+                                        Mulai — Tampilkan QR Code
+                                    </button>
+                                </template>
+                                <template x-if="loading">
+                                    <div style="padding:2rem;color:#636E72;">Menghubungi WA Gateway...</div>
+                                </template>
+                                <template x-if="qrImage">
+                                    <div>
+                                        <p style="color:#636E72;font-size:0.9rem;margin-bottom:1rem;">
+                                            Buka WhatsApp → Perangkat Tertaut → Tautkan Perangkat → Scan QR ini
+                                        </p>
+                                        <img :src="qrImage" style="width:220px;height:220px;border:2px solid #DFE6E9;border-radius:8px;"/>
+                                        <p style="color:#E74C3C;font-size:0.85rem;margin-top:0.75rem;">
+                                            QR expired dalam 60 detik. Refresh otomatis jika perlu.
+                                        </p>
+                                    </div>
+                                </template>
+                            </div>
+                        </template>
+
+                        <!-- Pairing Code Method -->
+                        <template x-if="method === 'pair'">
+                            <div>
+                                <label style="display:block;font-weight:600;margin-bottom:0.5rem;">
+                                    Nomor WhatsApp (format: 628xxx)
+                                </label>
+                                <input type="tel" x-model="phoneNumber"
+                                       style="width:100%;padding:0.75rem;border:1.5px solid #DFE6E9;border-radius:8px;font-size:1rem;margin-bottom:1rem;"
+                                       placeholder="628123456789"/>
+                                <button class="clinic-btn clinic-btn-primary"
+                                        :disabled="!phoneNumber || loading"
+                                        @click="requestPairingCode()">
+                                    Dapatkan Pairing Code
+                                </button>
+                                <template x-if="pairingCode">
+                                    <div style="margin-top:1.5rem;text-align:center;">
+                                        <p style="color:#636E72;font-size:0.9rem;">
+                                            Buka WhatsApp → Perangkat Tertaut → Tautkan dengan nomor telepon → Masukkan kode ini:
+                                        </p>
+                                        <div style="font-size:2.5rem;font-weight:900;letter-spacing:0.3em;color:#00B894;padding:1rem;background:#E8F5E9;border-radius:8px;"
+                                             x-text="pairingCode"/>
+                                    </div>
+                                </template>
+                            </div>
+                        </template>
+
+                        <!-- Error -->
+                        <template x-if="errorMsg">
+                            <div style="margin-top:1rem;padding:0.75rem;background:#FFEBEE;border-radius:8px;color:#C62828;font-size:0.9rem;"
+                                 x-text="errorMsg"/>
+                        </template>
+                    </div>
+                </template>
+            </div>
+        </div>
+
+        <script>
+        const WA_COMPANY_ID = <t t-esc="company.id"/>;
+        const CSRF_TOKEN = '<t t-esc="csrf_token"/>';
+
+        function waSessionSetup() {
+            return {
+                status: 'not_init',
+                waNumber: '',
+                method: 'qr',
+                qrImage: null,
+                pairingCode: null,
+                phoneNumber: '',
+                loading: false,
+                errorMsg: null,
+                eventSource: null,
+
+                async init() {
+                    await this.checkStatus();
+                },
+
+                async checkStatus() {
+                    const resp = await fetch('/api/v1/wa/session/status', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF_TOKEN },
+                        body: JSON.stringify({ jsonrpc: '2.0', method: 'call', params: {} }),
+                    });
+                    const data = await resp.json();
+                    this.status = data.result?.status || 'not_init';
+                },
+
+                async startQR() {
+                    this.loading = true;
+                    this.qrImage = null;
+                    this.errorMsg = null;
+                    if (this.eventSource) this.eventSource.close();
+
+                    this.eventSource = new EventSource(`/api/v1/wa/session/qr-stream?company_id=${WA_COMPANY_ID}`);
+                    this.eventSource.onmessage = (e) => {
+                        const data = JSON.parse(e.data);
+                        this.loading = false;
+                        if (data.type === 'qr') this.qrImage = data.qr;
+                        if (data.type === 'connected') {
+                            this.status = 'connected';
+                            this.eventSource.close();
+                        }
+                        if (data.type === 'error') this.errorMsg = data.message;
+                    };
+                },
+
+                async requestPairingCode() {
+                    this.loading = true;
+                    this.pairingCode = null;
+                    this.errorMsg = null;
+                    try {
+                        const resp = await fetch('/api/v1/wa/session/pair', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF_TOKEN },
+                            body: JSON.stringify({ jsonrpc: '2.0', method: 'call',
+                                params: { phone_number: this.phoneNumber } }),
+                        });
+                        const data = await resp.json();
+                        this.pairingCode = data.result?.pairing_code;
+                        if (!this.pairingCode) this.errorMsg = data.result?.error || 'Gagal mendapatkan kode';
+                    } catch {
+                        this.errorMsg = 'Gagal menghubungi WA Gateway';
+                    } finally {
+                        this.loading = false;
+                    }
+                },
+
+                get statusColor() {
+                    return { connected: '#00B894', disconnected: '#E74C3C', not_init: '#B2BEC3' }[this.status] || '#B2BEC3';
+                },
+                get statusText() {
+                    return { connected: 'Terhubung', disconnected: 'Terputus', not_init: 'Belum Setup' }[this.status] || this.status;
+                },
+            };
+        }
+        </script>
+    </template>
+</odoo>

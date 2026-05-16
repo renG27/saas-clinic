@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+
+        <!-- ── Process WA outbound queue — setiap 5 menit ────────── -->
+        <record id="cron_process_wa_queue" model="ir.cron">
+            <field name="name">Clinic: Process WA Outbound Queue</field>
+            <field name="model_id" ref="model_clinic_wa_queue"/>
+            <field name="state">code</field>
+            <field name="code">model._process_queue()</field>
+            <field name="interval_number">5</field>
+            <field name="interval_type">minutes</field>
+            <field name="numbercall">-1</field>
+            <field name="active">True</field>
+            <field name="priority">5</field>
+        </record>
+
+        <!-- ── WA Reminder H-1 — setiap hari 08:00 WIB (01:00 UTC) ─ -->
+        <record id="cron_wa_h1_reminder" model="ir.cron">
+            <field name="name">Clinic: WA Reminder H-1</field>
+            <field name="model_id" ref="model_clinic_appointment"/>
+            <field name="state">code</field>
+            <field name="code">model._send_h1_reminders()</field>
+            <field name="interval_number">1</field>
+            <field name="interval_type">days</field>
+            <field name="nextcall">2026-01-01 01:00:00</field>
+            <field name="numbercall">-1</field>
+            <field name="active">True</field>
+            <field name="priority">10</field>
+        </record>
+
+        <!-- ── WA Hari-H — setiap hari 06:00 WIB (23:00 UTC hari sebelumnya) -->
+        <record id="cron_wa_hariH" model="ir.cron">
+            <field name="name">Clinic: WA Reminder Hari-H</field>
+            <field name="model_id" ref="model_clinic_appointment"/>
+            <field name="state">code</field>
+            <field name="code">model._send_hariH_messages()</field>
+            <field name="interval_number">1</field>
+            <field name="interval_type">days</field>
+            <field name="nextcall">2025-12-31 23:00:00</field>
+            <field name="numbercall">-1</field>
+            <field name="active">True</field>
+            <field name="priority">10</field>
+        </record>
+
+        <!-- ── Auto No-Show — setiap 30 menit ─────────────────────── -->
+        <record id="cron_auto_no_show" model="ir.cron">
+            <field name="name">Clinic: Auto Mark No-Show</field>
+            <field name="model_id" ref="model_clinic_appointment"/>
+            <field name="state">code</field>
+            <field name="code">model._auto_mark_no_show()</field>
+            <field name="interval_number">30</field>
+            <field name="interval_type">minutes</field>
+            <field name="numbercall">-1</field>
+            <field name="active">True</field>
+            <field name="priority">20</field>
+        </record>
+
+        <!-- ── WA Session Health Check — setiap 6 jam ─────────────── -->
+        <record id="cron_wa_session_check" model="ir.cron">
+            <field name="name">Clinic: Check WA Session Status</field>
+            <field name="model_id" ref="model_clinic_wa_queue"/>
+            <field name="state">code</field>
+            <field name="code">
+import requests, logging
+_logger = logging.getLogger(__name__)
+params = env['ir.config_parameter'].sudo()
+companies = env['res.company'].search([('wa_gateway_url', '!=', False)])
+for company in companies:
+    try:
+        api_secret = params.get_param('clinic.wa_gateway_api_secret', '')
+        resp = requests.get(
+            f"{company.wa_gateway_url.rstrip('/')}/status/{company.id}",
+            headers={'Authorization': f'Bearer {api_secret}'},
+            timeout=5,
+        )
+        data = resp.json()
+        new_status = 'connected' if data.get('connected') else 'disconnected'
+        if company.wa_session_status != new_status:
+            company.wa_session_status = new_status
+            if new_status == 'disconnected':
+                _logger.warning('WA Session company %s disconnected!', company.name)
+    except Exception as e:
+        _logger.error('Gagal cek WA session company %s: %s', company.name, e)
+        company.wa_session_status = 'disconnected'
+            </field>
+            <field name="interval_number">6</field>
+            <field name="interval_type">hours</field>
+            <field name="numbercall">-1</field>
+            <field name="active">True</field>
+            <field name="priority">30</field>
+        </record>
+
+    </data>
+</odoo>

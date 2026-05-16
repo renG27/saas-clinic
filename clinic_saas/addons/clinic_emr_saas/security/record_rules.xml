@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <!-- Dokter hanya bisa akses attachment dari appointment miliknya -->
+        <record id="rule_emr_attachment_doctor" model="ir.rule">
+            <field name="name">EMR Attachment: dokter hanya milik sendiri</field>
+            <field name="model_id" ref="base.model_ir_attachment"/>
+            <field name="groups" eval="[(4, ref('clinic_core_saas.clinic_group_doctor'))]"/>
+            <field name="domain_force">
+                ['|',
+                    ('res_model', '!=', 'clinic.appointment'),
+                    ('res_id', 'in', [a.id for a in env['clinic.appointment'].search(
+                        [('doctor_id.user_id', '=', user.id)]
+                    )])
+                ]
+            </field>
+        </record>
+    </data>
+</odoo>

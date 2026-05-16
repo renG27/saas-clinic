@@ -1,0 +1,49 @@
+version: '3.8'
+
+# ============================================================
+# DEV OVERRIDE
+# Usage: docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d
+#
+# Yang berubah dari base docker-compose.yml:
+#  - Nginx TIDAK dipakai — Odoo expose langsung di port 8069
+#  - Tidak perlu SSL cert
+#  - Odoo mount addons sebagai read-write (bisa edit langsung)
+#  - Postgres expose port 5432 ke host (bisa koneksi dari DBeaver/pgAdmin)
+#  - Log level debug
+#  - restart policy: no (biar tidak restart otomatis saat develop)
+# ============================================================
+
+services:
+
+  odoo:
+    restart: "no"
+    ports:
+      - "8069:8069"    # akses langsung tanpa nginx
+      - "8072:8072"    # longpolling
+    volumes:
+      - ./addons:/mnt/extra-addons   # tanpa :ro — bisa edit langsung
+      - odoo-data:/var/lib/odoo
+      - ./config/odoo.dev.conf:/etc/odoo/odoo.conf:ro
+    environment:
+      - HOST=db
+      - PORT=5432
+      - USER=odoo
+      - PASSWORD=${DB_PASSWORD}
+    networks:
+      - clinic-internal
+      - clinic-external   # dev perlu akses internet langsung (pip install, dll)
+
+  db:
+    restart: "no"
+    ports:
+      - "5432:5432"    # expose ke host — bisa koneksi dari DBeaver/pgAdmin
+
+  redis:
+    restart: "no"
+    ports:
+      - "6379:6379"    # expose ke host — bisa debug redis-cli dari laptop
+
+  # Nginx di-disable di dev — tidak perlu
+  nginx:
+    profiles:
+      - prod-only      # tidak akan jalan kecuali profile prod-only aktif

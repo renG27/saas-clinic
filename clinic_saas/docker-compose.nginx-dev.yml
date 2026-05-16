@@ -1,0 +1,31 @@
+version: '3.8'
+
+# ============================================================
+# Optional: aktifkan nginx di dev untuk test subdomain routing
+#
+# Usage (gabung 3 file):
+#   docker compose \
+#     -f docker-compose.yml \
+#     -f docker-compose.dev.yml \
+#     -f docker-compose.nginx-dev.yml \
+#     up -d
+# ============================================================
+
+services:
+
+  odoo:
+    # Tutup port langsung — akses via nginx port 80
+    ports: !reset []
+
+  nginx:
+    profiles: []   # override profile prod-only — nginx aktif lagi
+    ports:
+      - "80:80"    # HTTP only, no HTTPS
+    volumes:
+      - ./config/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./config/nginx-dev.conf:/etc/nginx/conf.d/clinic.conf:ro
+      - ./static/sw:/var/www/sw:ro
+      - nginx-cache:/var/cache/nginx
+    networks:
+      - clinic-internal
+      - clinic-external

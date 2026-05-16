@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Extend appointment form: tambah tab SOAP -->
+    <record id="view_appointment_emr_form" model="ir.ui.view">
+        <field name="name">clinic.appointment.emr.form</field>
+        <field name="model">clinic.appointment</field>
+        <field name="inherit_id" ref="clinic_core_saas.view_clinic_appointment_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='notes']" position="before">
+                <notebook>
+                    <!-- Tab Tanda Vital (diisi perawat) -->
+                    <page string="Tanda Vital" name="vitals">
+                        <group>
+                            <group string="Tekanan Darah">
+                                <field name="vital_bp_systolic"  string="Sistolik (mmHg)"/>
+                                <field name="vital_bp_diastolic" string="Diastolik (mmHg)"/>
+                            </group>
+                            <group string="Parameter Lain">
+                                <field name="vital_heart_rate"/>
+                                <field name="vital_temperature"/>
+                                <field name="vital_spo2"/>
+                            </group>
+                            <group string="Antropometri">
+                                <field name="vital_weight"/>
+                                <field name="vital_height"/>
+                                <field name="vital_bmi" readonly="1"/>
+                            </group>
+                        </group>
+                    </page>
+                    <!-- Tab SOAP (diisi dokter) -->
+                    <page string="Rekam Medis (SOAP)" name="soap">
+                        <field name="medical_subjective"  placeholder="S: Keluhan utama pasien..."/>
+                        <field name="medical_objective"   placeholder="O: Temuan pemeriksaan fisik, tanda vital..."/>
+                        <field name="medical_assessment"  placeholder="A: Diagnosis / penilaian klinis..."/>
+                        <field name="medical_plan"        placeholder="P: Tindakan, resep obat, jadwal kontrol..."/>
+                        <field name="emr_completed" readonly="1"/>
+                    </page>
+                    <!-- Tab Lampiran -->
+                    <page string="Foto Resep / Tindakan" name="attachments">
+                        <field name="medical_attachment_ids" widget="many2many_binary"/>
+                    </page>
+                </notebook>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Tambah kolom EMR di list view -->
+    <record id="view_appointment_emr_list" model="ir.ui.view">
+        <field name="name">clinic.appointment.emr.list</field>
+        <field name="model">clinic.appointment</field>
+        <field name="inherit_id" ref="clinic_core_saas.view_clinic_appointment_list"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='source']" position="after">
+                <field name="emr_completed" optional="show"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

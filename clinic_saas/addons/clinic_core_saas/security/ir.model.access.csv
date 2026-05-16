@@ -1,0 +1,24 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+
+# ── clinic.appointment ────────────────────────────────────────────────────────
+access_clinic_appt_assistant,clinic.appointment assistant,model_clinic_appointment,clinic_core_saas.clinic_group_assistant,1,1,1,0
+access_clinic_appt_doctor,clinic.appointment doctor,model_clinic_appointment,clinic_core_saas.clinic_group_doctor,1,1,0,0
+access_clinic_appt_manager,clinic.appointment manager,model_clinic_appointment,clinic_core_saas.clinic_group_manager,1,1,1,1
+access_clinic_appt_patient,clinic.appointment patient,model_clinic_appointment,base.group_portal,1,0,1,0
+
+# ── clinic.wa.template ────────────────────────────────────────────────────────
+access_clinic_wa_template_manager,clinic.wa.template manager,model_clinic_wa_template,clinic_core_saas.clinic_group_manager,1,1,1,1
+access_clinic_wa_template_assistant,clinic.wa.template assistant,model_clinic_wa_template,clinic_core_saas.clinic_group_assistant,1,0,0,0
+
+# ── clinic.wa.queue ───────────────────────────────────────────────────────────
+access_clinic_wa_queue_manager,clinic.wa.queue manager,model_clinic_wa_queue,clinic_core_saas.clinic_group_manager,1,1,1,1
+access_clinic_wa_queue_system,clinic.wa.queue system,model_clinic_wa_queue,base.group_system,1,1,1,1
+
+# ── clinic.push.subscription ─────────────────────────────────────────────────
+access_clinic_push_sub_patient,clinic.push.subscription patient,model_clinic_push_subscription,base.group_portal,1,1,1,1
+access_clinic_push_sub_manager,clinic.push.subscription manager,model_clinic_push_subscription,clinic_core_saas.clinic_group_manager,1,1,1,1
+
+# ── clinic.practice.day ──────────────────────────────────────────────────────
+access_clinic_practice_day_all,clinic.practice.day all,model_clinic_practice_day,base.group_user,1,0,0,0
+access_clinic_practice_day_manager,clinic.practice.day manager,model_clinic_practice_day,clinic_core_saas.clinic_group_manager,1,1,1,1
+access_clinic_system_config_admin,clinic.system.config admin,model_clinic_system_config,base.group_system,1,1,1,1

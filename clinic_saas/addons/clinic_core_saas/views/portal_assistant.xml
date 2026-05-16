@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="assistant_board_template" name="Assistant Board">
+        <t t-call="web.layout">
+            <t t-set="head_assistant">
+                <title>Dashboard Asisten — <t t-esc="request.env.company.name"/></title>
+            </t>
+        </t>
+        <div class="clinic-portal">
+            <!-- Alpine.js component: assistantBoard() didefinisikan di assistant_board.js -->
+            <div x-data="assistantBoard(INITIAL_STATE)" x-init="init()">
+
+                <!-- ── Header ────────────────────────────────── -->
+                <header style="background:var(--clinic-primary);color:white;padding:1rem 1.5rem;display:flex;justify-content:space-between;align-items:center;">
+                    <div>
+                        <div style="font-size:1.1rem;font-weight:700;" t-esc="request.env.company.name"/>
+                        <div style="font-size:0.85rem;opacity:0.85;">Dashboard Asisten</div>
+                    </div>
+                    <div style="text-align:right;">
+                        <div style="font-size:0.85rem;opacity:0.85;">Antrean hari ini</div>
+                        <div style="font-size:1.3rem;font-weight:700;">
+                            <span x-text="waitingCount">0</span> menunggu |
+                            <span x-text="inProgressCount">0</span> diperiksa
+                        </div>
+                    </div>
+                </header>
+
+                <!-- ── Notification toast ─────────────────────── -->
+                <template x-if="notification">
+                    <div :class="`clinic-toast ${notification.type}`" x-text="notification.message"/>
+                </template>
+
+                <!-- ── Loading overlay ────────────────────────── -->
+                <template x-if="loading">
+                    <div style="position:fixed;inset:0;background:rgba(0,0,0,0.2);z-index:100;display:flex;align-items:center;justify-content:center;">
+                        <div style="background:white;padding:1.5rem;border-radius:12px;font-weight:600;">Memproses...</div>
+                    </div>
+                </template>
+
+                <!-- ── Queue List ──────────────────────────────── -->
+                <main style="padding:1rem;max-width:900px;margin:0 auto;">
+
+                    <!-- Empty state -->
+                    <template x-if="queue.length === 0">
+                        <div class="clinic-card" style="text-align:center;padding:3rem;color:#636E72;">
+                            <div style="font-size:3rem;margin-bottom:1rem;">✓</div>
+                            <div style="font-size:1.2rem;font-weight:600;">Tidak ada antrean hari ini</div>
+                        </div>
+                    </template>
+
+                    <!-- Queue items -->
+                    <template x-for="appt in queue" :key="appt.id">
+                        <div class="clinic-queue-item" :class="{'is-in-progress': appt.state === 'in_progress'}">
+
+                            <!-- No. Antrean -->
+                            <div class="clinic-queue-num" x-text="appt.queue_number"/>
+
+                            <!-- Info pasien -->
+                            <div>
+                                <div style="font-weight:700;font-size:1rem;" x-text="appt.patient_name"/>
+                                <div style="font-size:0.85rem;color:#636E72;">
+                                    Dr. <span x-text="appt.doctor_name"/> |
+                                    <span x-text="getStateLabel(appt.state)" :class="`state-${appt.state}`"
+                                          style="padding:0.2rem 0.6rem;border-radius:4px;font-weight:600;font-size:0.8rem;"/>
+                                </div>
+                                <template x-if="appt.state === 'in_progress' &amp;&amp; appt.in_progress_since">
+                                    <div style="font-size:0.8rem;color:#E74C3C;margin-top:0.25rem;">
+                                        ⏱ <span x-text="getElapsedMinutes(appt.in_progress_since)"/> menit
+                                    </div>
+                                </template>
+                            </div>
+
+                            <!-- Action buttons -->
+                            <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+                                <template x-if="appt.state === 'waiting'">
+                                    <button class="clinic-btn clinic-btn-primary"
+                                            @click="callPatient(appt.id)">
+                                        📢 Panggil
+                                    </button>
+                                </template>
+                                <template x-if="appt.state === 'in_progress'">
+                                    <button class="clinic-btn clinic-btn-danger"
+                                            @click="doneAppointment(appt.id)">
+                                        ✓ Selesai
+                                    </button>
+                                </template>
+                                <button class="clinic-btn clinic-btn-outline"
+                                        style="font-size:0.8rem;padding:0.5rem 0.75rem;min-height:auto;"
+                                        @click="noShowAppointment(appt.id)">
+                                    Tidak Hadir
+                                </button>
+                            </div>
+                        </div>
+                    </template>
+                </main>
+            </div>
+        </div>
+
+        <!-- Inject initial state dari server -->
+        <script>
+            const INITIAL_STATE = <t t-out="initial_state_json"/>;
+        </script>
+    </template>
+</odoo>

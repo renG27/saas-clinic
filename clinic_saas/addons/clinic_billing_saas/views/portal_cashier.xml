@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="cashier_pos_template" name="Cashier POS">
+        <t t-call="web.layout">
+            <t t-set="head_cashier"><title>POS Kasir</title></t>
+        </t>
+        <div class="clinic-portal" x-data="cashierPOS(CASHIER_STATE)" x-init="init()">
+
+            <header style="background:#E67E22;color:white;padding:1rem 1.5rem;display:flex;justify-content:space-between;align-items:center;">
+                <div style="font-size:1.1rem;font-weight:700;">POS Kasir</div>
+                <div style="text-align:right;font-size:0.85rem;">
+                    <div>Lunas hari ini: <strong><t t-esc="len(paid_today)"/> tagihan</strong></div>
+                    <div style="font-size:1rem;font-weight:700;"><t t-esc="total_today_display"/></div>
+                </div>
+            </header>
+
+            <div style="display:grid;grid-template-columns:1fr 380px;gap:0;height:calc(100vh - 64px);">
+
+                <!-- ── Daftar tagihan draft ─────────────────── -->
+                <div style="overflow-y:auto;padding:1rem;background:#F5F7FA;">
+                    <h3 style="margin:0 0 1rem;font-size:0.95rem;text-transform:uppercase;letter-spacing:0.05em;color:#636E72;">
+                        Tagihan Menunggu Pembayaran
+                    </h3>
+
+                    <template x-if="draftBills.length === 0">
+                        <div style="text-align:center;padding:3rem;color:#636E72;">
+                            <div style="font-size:2rem;">✓</div>
+                            <div>Semua tagihan sudah dibayar</div>
+                        </div>
+                    </template>
+
+                    <template x-for="bill in draftBills" :key="bill.id">
+                        <div class="clinic-queue-item"
+                             :class="{'is-in-progress': selectedBillId === bill.id}"
+                             @click="selectBill(bill.id)"
+                             style="cursor:pointer;">
+                            <div style="width:3rem;text-align:center;font-size:1.3rem;">🧾</div>
+                            <div>
+                                <div style="font-weight:700;" x-text="bill.patient_name"/>
+                                <div style="font-size:0.85rem;color:#636E72;" x-text="bill.name"/>
+                            </div>
+                            <div style="font-weight:700;color:#E67E22;" x-text="bill.total_display"/>
+                        </div>
+                    </template>
+                </div>
+
+                <!-- ── Detail tagihan terpilih ─────────────── -->
+                <div style="border-left:1px solid #DFE6E9;background:white;display:flex;flex-direction:column;">
+                    <template x-if="!selectedBill">
+                        <div style="flex:1;display:flex;align-items:center;justify-content:center;color:#636E72;">
+                            Pilih tagihan di kiri
+                        </div>
+                    </template>
+
+                    <template x-if="selectedBill">
+                        <div style="flex:1;display:flex;flex-direction:column;">
+                            <!-- Bill header -->
+                            <div style="padding:1rem;border-bottom:1px solid #DFE6E9;">
+                                <div style="font-weight:700;font-size:1.1rem;" x-text="selectedBill.patient_name"/>
+                                <div style="font-size:0.85rem;color:#636E72;" x-text="selectedBill.name"/>
+                            </div>
+
+                            <!-- Line items -->
+                            <div style="flex:1;overflow-y:auto;padding:0.75rem;">
+                                <template x-for="line in selectedBill.lines" :key="line.id">
+                                    <div style="display:flex;justify-content:space-between;padding:0.5rem 0;border-bottom:1px solid #F5F5F5;font-size:0.9rem;">
+                                        <div>
+                                            <div x-text="line.description"/>
+                                            <div style="color:#636E72;font-size:0.8rem;" x-text="`${line.qty} x Rp ${line.price_unit.toLocaleString('id-ID')}`"/>
+                                        </div>
+                                        <div style="font-weight:600;" x-text="`Rp ${line.subtotal.toLocaleString('id-ID')}`"/>
+                                    </div>
+                                </template>
+                            </div>
+
+                            <!-- Total -->
+                            <div style="padding:1rem;border-top:2px solid #DFE6E9;display:flex;justify-content:space-between;font-size:1.2rem;font-weight:700;">
+                                <span>TOTAL</span>
+                                <span style="color:#E67E22;" x-text="selectedBill.total_display"/>
+                            </div>
+
+                            <!-- Payment buttons -->
+                            <div style="padding:1rem;display:grid;grid-template-columns:1fr 1fr;gap:0.75rem;">
+                                <button class="clinic-btn clinic-btn-primary"
+                                        :disabled="paying"
+                                        @click="payBill('cash')">
+                                    💵 Bayar Tunai
+                                </button>
+                                <button class="clinic-btn clinic-btn-outline"
+                                        :disabled="paying"
+                                        @click="payBill('qris')">
+                                    📱 QRIS
+                                </button>
+                            </div>
+
+                            <!-- QRIS display -->
+                            <template x-if="qrisData">
+                                <div style="padding:1rem;text-align:center;border-top:1px solid #DFE6E9;">
+                                    <p style="font-size:0.85rem;color:#636E72;margin:0 0 0.5rem;">
+                                        Scan QR Code untuk membayar
+                                    </p>
+                                    <div style="font-family:monospace;font-size:0.7rem;word-break:break-all;padding:0.75rem;background:#F5F7FA;border-radius:8px;max-height:150px;overflow:auto;"
+                                         x-text="qrisData.qris_code"/>
+                                    <p style="font-size:0.8rem;color:#E74C3C;margin:0.5rem 0 0;">
+                                        Menunggu konfirmasi pembayaran...
+                                    </p>
+                                </div>
+                            </template>
+
+                            <!-- Feedback -->
+                            <template x-if="payMsg">
+                                <div :class="`clinic-toast ${payMsgType}`"
+                                     style="position:static;transform:none;margin:0 1rem 1rem;display:block;text-align:center;"
+                                     x-text="payMsg"/>
+                            </template>
+                        </div>
+                    </template>
+                </div>
+            </div>
+        </div>
+
+        <script>
+            const CASHIER_STATE = <t t-out="initial_state_json"/>;
+            // Server-side data
+            const DRAFT_BILLS_RAW = <t t-out="draft_bills_json or '[]'"/>;
+        </script>
+    </template>
+</odoo>

@@ -1,0 +1,6 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_bill_cashier,clinic.bill cashier,model_clinic_bill,clinic_core_saas.clinic_group_cashier,1,1,1,0
+access_bill_manager,clinic.bill manager,model_clinic_bill,clinic_core_saas.clinic_group_manager,1,1,1,1
+access_bill_assistant,clinic.bill assistant,model_clinic_bill,clinic_core_saas.clinic_group_assistant,1,0,0,0
+access_bill_line_cashier,clinic.bill.line cashier,model_clinic_bill_line,clinic_core_saas.clinic_group_cashier,1,1,1,0
+access_bill_line_manager,clinic.bill.line manager,model_clinic_bill_line,clinic_core_saas.clinic_group_manager,1,1,1,1

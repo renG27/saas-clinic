@@ -1,0 +1,173 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="pharmacy_dashboard_template" name="Pharmacy Dashboard">
+        <t t-call="web.layout">
+            <t t-set="head_pharmacy"><title>Dashboard Apotek</title></t>
+        </t>
+        <div class="clinic-portal" x-data="pharmacyDashboard(PHARMACY_STATE)" x-init="init()">
+
+            <header style="background:#9B59B6;color:white;padding:1rem 1.5rem;display:flex;justify-content:space-between;align-items:center;">
+                <div style="font-size:1.1rem;font-weight:700;">Dashboard Apotek</div>
+                <div style="display:flex;gap:1rem;font-size:0.85rem;">
+                    <span style="background:rgba(255,255,255,0.2);padding:0.25rem 0.75rem;border-radius:1rem;">
+                        🔴 <t t-esc="len(expired)"/> Kadaluarsa
+                    </span>
+                    <span style="background:rgba(255,255,255,0.2);padding:0.25rem 0.75rem;border-radius:1rem;">
+                        🟡 <t t-esc="len(near_expiry)"/> Hampir Exp
+                    </span>
+                    <span style="background:rgba(255,255,255,0.2);padding:0.25rem 0.75rem;border-radius:1rem;">
+                        🟠 <t t-esc="len(low_stock)"/> Stok Tipis
+                    </span>
+                </div>
+            </header>
+
+            <main style="padding:1rem;max-width:1000px;margin:0 auto;">
+
+                <!-- Expired (merah) -->
+                <t t-if="expired">
+                    <div class="clinic-card" style="border-left:4px solid #E74C3C;">
+                        <h3 style="color:#E74C3C;margin:0 0 1rem;">🔴 Sudah Kadaluarsa — Stok masih ada!</h3>
+                        <table style="width:100%;border-collapse:collapse;font-size:0.9rem;">
+                            <thead>
+                                <tr style="border-bottom:1px solid #DFE6E9;">
+                                    <th style="text-align:left;padding:0.5rem;">Obat</th>
+                                    <th style="text-align:left;padding:0.5rem;">Batch</th>
+                                    <th style="text-align:center;padding:0.5rem;">Kadaluarsa</th>
+                                    <th style="text-align:center;padding:0.5rem;">Stok</th>
+                                    <th style="padding:0.5rem;"/>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <t t-foreach="expired" t-as="b">
+                                    <tr style="border-bottom:1px solid #F5F5F5;background:#FFF5F5;">
+                                        <td style="padding:0.5rem;" t-esc="b.medicine_id.name"/>
+                                        <td style="padding:0.5rem;" t-esc="b.batch_number"/>
+                                        <td style="padding:0.5rem;text-align:center;color:#E74C3C;" t-esc="b.expiry_date"/>
+                                        <td style="padding:0.5rem;text-align:center;" t-esc="b.qty_available"/>
+                                        <td style="padding:0.5rem;">
+                                            <button class="clinic-btn clinic-btn-danger"
+                                                    style="font-size:0.8rem;padding:0.35rem 0.75rem;min-height:auto;"
+                                                    @click="markAsLoss(parseInt('<t t-esc=\"b.id\"/>'), parseFloat('<t t-esc=\"b.qty_available\"/>'))">
+                                                Hapus Stok
+                                            </button>
+                                        </td>
+                                    </tr>
+                                </t>
+                            </tbody>
+                        </table>
+                    </div>
+                </t>
+
+                <!-- Near expiry (kuning) -->
+                <t t-if="near_expiry">
+                    <div class="clinic-card" style="border-left:4px solid #F39C12;">
+                        <h3 style="color:#F39C12;margin:0 0 1rem;">🟡 Hampir Kadaluarsa (≤30 hari)</h3>
+                        <table style="width:100%;border-collapse:collapse;font-size:0.9rem;">
+                            <thead>
+                                <tr style="border-bottom:1px solid #DFE6E9;">
+                                    <th style="text-align:left;padding:0.5rem;">Obat</th>
+                                    <th style="text-align:left;padding:0.5rem;">Batch</th>
+                                    <th style="text-align:center;padding:0.5rem;">Kadaluarsa</th>
+                                    <th style="text-align:center;padding:0.5rem;">Sisa Hari</th>
+                                    <th style="text-align:center;padding:0.5rem;">Stok</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <t t-foreach="near_expiry" t-as="b">
+                                    <tr style="border-bottom:1px solid #F5F5F5;background:#FFFDE7;">
+                                        <td style="padding:0.5rem;" t-esc="b.medicine_id.name"/>
+                                        <td style="padding:0.5rem;" t-esc="b.batch_number"/>
+                                        <td style="padding:0.5rem;text-align:center;" t-esc="b.expiry_date"/>
+                                        <td style="padding:0.5rem;text-align:center;font-weight:700;color:#F39C12;" t-esc="b.days_to_expiry"/>
+                                        <td style="padding:0.5rem;text-align:center;" t-esc="b.qty_available"/>
+                                    </tr>
+                                </t>
+                            </tbody>
+                        </table>
+                    </div>
+                </t>
+
+                <!-- Low stock (oranye) -->
+                <t t-if="low_stock">
+                    <div class="clinic-card" style="border-left:4px solid #E67E22;">
+                        <h3 style="color:#E67E22;margin:0 0 1rem;">🟠 Stok Menipis</h3>
+                        <table style="width:100%;border-collapse:collapse;font-size:0.9rem;">
+                            <thead>
+                                <tr style="border-bottom:1px solid #DFE6E9;">
+                                    <th style="text-align:left;padding:0.5rem;">Obat</th>
+                                    <th style="text-align:center;padding:0.5rem;">Stok</th>
+                                    <th style="text-align:center;padding:0.5rem;">Min. Alert</th>
+                                    <th style="text-align:left;padding:0.5rem;">Satuan</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <t t-foreach="low_stock" t-as="m">
+                                    <tr style="border-bottom:1px solid #F5F5F5;">
+                                        <td style="padding:0.5rem;" t-esc="m.name"/>
+                                        <td style="padding:0.5rem;text-align:center;font-weight:700;color:#E67E22;" t-esc="m.total_stock"/>
+                                        <td style="padding:0.5rem;text-align:center;" t-esc="m.low_stock_threshold"/>
+                                        <td style="padding:0.5rem;" t-esc="m.uom"/>
+                                    </tr>
+                                </t>
+                            </tbody>
+                        </table>
+                    </div>
+                </t>
+
+                <!-- Form Penerimaan Stok -->
+                <div class="clinic-card">
+                    <h3 style="margin:0 0 1rem;">➕ Terima Stok Baru</h3>
+                    <div style="display:grid;gap:0.75rem;grid-template-columns:1fr 1fr;">
+                        <div>
+                            <label style="font-weight:600;font-size:0.85rem;display:block;margin-bottom:0.35rem;">Nama Obat</label>
+                            <input type="text" x-model="stockIn.medicine_search"
+                                   @input="searchMedicine()"
+                                   style="width:100%;padding:0.65rem;border:1.5px solid #DFE6E9;border-radius:8px;"
+                                   placeholder="Ketik nama obat..."/>
+                            <template x-if="medicineResults.length > 0">
+                                <div style="border:1px solid #DFE6E9;border-radius:8px;background:white;margin-top:4px;max-height:150px;overflow-y:auto;">
+                                    <template x-for="m in medicineResults" :key="m.id">
+                                        <div style="padding:0.5rem 0.75rem;cursor:pointer;font-size:0.9rem;"
+                                             @click="selectMedicine(m)"
+                                             x-text="m.name + ' (' + m.uom + ')'"/>
+                                    </template>
+                                </div>
+                            </template>
+                        </div>
+                        <div>
+                            <label style="font-weight:600;font-size:0.85rem;display:block;margin-bottom:0.35rem;">No. Batch</label>
+                            <input type="text" x-model="stockIn.batch_number"
+                                   style="width:100%;padding:0.65rem;border:1.5px solid #DFE6E9;border-radius:8px;"
+                                   placeholder="Nomor batch/lot"/>
+                        </div>
+                        <div>
+                            <label style="font-weight:600;font-size:0.85rem;display:block;margin-bottom:0.35rem;">Tanggal Kadaluarsa</label>
+                            <input type="date" x-model="stockIn.expiry_date"
+                                   style="width:100%;padding:0.65rem;border:1.5px solid #DFE6E9;border-radius:8px;"/>
+                        </div>
+                        <div>
+                            <label style="font-weight:600;font-size:0.85rem;display:block;margin-bottom:0.35rem;">Jumlah</label>
+                            <input type="number" x-model="stockIn.qty" min="1"
+                                   style="width:100%;padding:0.65rem;border:1.5px solid #DFE6E9;border-radius:8px;"/>
+                        </div>
+                    </div>
+                    <button class="clinic-btn clinic-btn-primary" style="margin-top:1rem;"
+                            :disabled="!stockIn.medicine_id || !stockIn.batch_number || !stockIn.expiry_date || !stockIn.qty"
+                            @click="submitStockIn()">
+                        Simpan Penerimaan
+                    </button>
+                    <template x-if="stockInMsg">
+                        <div :class="`clinic-toast ${stockInMsgType}`"
+                             style="position:static;transform:none;margin-top:0.75rem;display:inline-block;"
+                             x-text="stockInMsg"/>
+                    </template>
+                </div>
+
+            </main>
+        </div>
+
+        <script>
+            const PHARMACY_STATE = <t t-out="initial_state_json"/>;
+        </script>
+    </template>
+</odoo>

@@ -1,0 +1,153 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Override/extend doctor workspace dari core untuk tambah SOAP form -->
+    <template id="doctor_workspace_emr" name="Doctor Workspace EMR"
+              inherit_id="clinic_core_saas.doctor_workspace_template">
+        <xpath expr="//div[@id='doctor-main-content']" position="replace">
+            <div id="doctor-main-content"
+                 x-data="doctorWorkspaceEMR(APPT_DATA)"
+                 x-init="init()">
+
+                <!-- ── Header ───────────────────────────────── -->
+                <header style="background:var(--clinic-primary);color:white;padding:1rem 1.5rem;display:flex;justify-content:space-between;align-items:center;">
+                    <div>
+                        <div style="font-size:1rem;font-weight:700;" x-text="doctorName"/>
+                        <div style="font-size:0.85rem;opacity:0.85;">Ruang Dokter</div>
+                    </div>
+                    <div style="text-align:right;">
+                        <span style="background:rgba(255,255,255,0.2);padding:0.25rem 0.75rem;border-radius:1rem;font-size:0.85rem;">
+                            <span x-text="waitingCount"/> menunggu
+                        </span>
+                    </div>
+                </header>
+
+                <!-- ── No patient ────────────────────────────── -->
+                <template x-if="!appt">
+                    <div style="text-align:center;padding:4rem 2rem;color:#636E72;">
+                        <div style="font-size:3rem;margin-bottom:1rem;">🩺</div>
+                        <div style="font-size:1.2rem;font-weight:600;">Belum ada pasien yang diperiksa</div>
+                        <div style="font-size:0.9rem;margin-top:0.5rem;">
+                            Asisten akan memindahkan pasien ke status "Diperiksa"
+                        </div>
+                    </div>
+                </template>
+
+                <!-- ── Active patient ─────────────────────────── -->
+                <template x-if="appt">
+                    <div style="padding:1.25rem;max-width:800px;margin:0 auto;">
+
+                        <!-- Patient info card -->
+                        <div class="clinic-card" style="margin-bottom:1rem;">
+                            <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+                                <div>
+                                    <div style="font-size:1.3rem;font-weight:700;" x-text="appt.patient_name"/>
+                                    <div style="color:#636E72;font-size:0.9rem;">
+                                        No. Antrean: <strong x-text="appt.queue_number"/>
+                                        | <span x-text="appt.visit_type_label"/>
+                                    </div>
+                                </div>
+                                <div style="font-size:1.5rem;font-weight:700;color:var(--clinic-primary);">
+                                    ⏱ <span x-text="elapsedDisplay"/>
+                                </div>
+                            </div>
+
+                            <!-- Tanda vital (read-only, diisi perawat) -->
+                            <template x-if="appt.vitals_filled">
+                                <div style="display:flex;gap:1rem;flex-wrap:wrap;margin-top:1rem;padding:0.75rem;background:#F5F7FA;border-radius:8px;font-size:0.85rem;">
+                                    <span x-show="appt.vital_bp">TD: <strong x-text="appt.vital_bp"/></span>
+                                    <span x-show="appt.vital_hr">Nadi: <strong x-text="appt.vital_hr"/> bpm</span>
+                                    <span x-show="appt.vital_temp">Suhu: <strong x-text="appt.vital_temp"/>°C</span>
+                                    <span x-show="appt.vital_spo2">SpO2: <strong x-text="appt.vital_spo2"/>%</span>
+                                    <span x-show="appt.vital_bmi">BMI: <strong x-text="appt.vital_bmi"/></span>
+                                </div>
+                            </template>
+                        </div>
+
+                        <!-- SOAP Form -->
+                        <div class="clinic-card">
+                            <h3 style="margin:0 0 1rem;font-size:1rem;color:#636E72;text-transform:uppercase;letter-spacing:0.05em;">
+                                Rekam Medis
+                            </h3>
+
+                            <div style="display:grid;gap:1rem;">
+                                <div>
+                                    <label style="font-weight:700;font-size:0.85rem;color:#00B894;display:block;margin-bottom:0.35rem;">
+                                        S — Keluhan Pasien
+                                    </label>
+                                    <textarea x-model="soap.s" rows="3"
+                                              style="width:100%;padding:0.75rem;border:1.5px solid #DFE6E9;border-radius:8px;font-size:0.95rem;resize:vertical;"
+                                              placeholder="Keluhan utama, sudah berapa lama, riwayat penyakit..."/>
+                                </div>
+                                <div>
+                                    <label style="font-weight:700;font-size:0.85rem;color:#3498DB;display:block;margin-bottom:0.35rem;">
+                                        O — Pemeriksaan
+                                    </label>
+                                    <textarea x-model="soap.o" rows="3"
+                                              style="width:100%;padding:0.75rem;border:1.5px solid #DFE6E9;border-radius:8px;font-size:0.95rem;resize:vertical;"
+                                              placeholder="Temuan pemeriksaan fisik, hasil lab/foto..."/>
+                                </div>
+                                <div>
+                                    <label style="font-weight:700;font-size:0.85rem;color:#E67E22;display:block;margin-bottom:0.35rem;">
+                                        A — Diagnosis
+                                    </label>
+                                    <textarea x-model="soap.a" rows="2"
+                                              style="width:100%;padding:0.75rem;border:1.5px solid #DFE6E9;border-radius:8px;font-size:0.95rem;resize:vertical;"
+                                              placeholder="Diagnosis utama, diagnosis banding..."/>
+                                </div>
+                                <div>
+                                    <label style="font-weight:700;font-size:0.85rem;color:#9B59B6;display:block;margin-bottom:0.35rem;">
+                                        P — Tindakan &amp; Resep
+                                    </label>
+                                    <textarea x-model="soap.p" rows="3"
+                                              style="width:100%;padding:0.75rem;border:1.5px solid #DFE6E9;border-radius:8px;font-size:0.95rem;resize:vertical;"
+                                              placeholder="Resep obat, tindakan, rujukan, jadwal kontrol..."/>
+                                </div>
+                            </div>
+
+                            <!-- Upload foto resep -->
+                            <div style="margin-top:1rem;padding:0.75rem;border:1.5px dashed #DFE6E9;border-radius:8px;">
+                                <label style="font-weight:600;font-size:0.9rem;display:block;margin-bottom:0.5rem;">
+                                    📎 Foto Resep / Tindakan
+                                    <span style="font-weight:400;color:#636E72;font-size:0.8rem;">
+                                        (maks. 10 file, 5MB/file — JPEG/PNG/PDF)
+                                    </span>
+                                </label>
+                                <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf"
+                                       multiple @change="uploadFiles($event)"
+                                       style="font-size:0.9rem;"/>
+                                <div x-show="attachments.length > 0" style="margin-top:0.75rem;display:flex;flex-wrap:wrap;gap:0.5rem;">
+                                    <template x-for="att in attachments" :key="att.id">
+                                        <a :href="att.url" target="_blank"
+                                           style="padding:0.35rem 0.75rem;background:#E8F5E9;border-radius:4px;font-size:0.8rem;color:#00B894;text-decoration:none;"
+                                           x-text="att.name"/>
+                                    </template>
+                                </div>
+                            </div>
+
+                            <!-- Action buttons -->
+                            <div style="display:flex;gap:0.75rem;margin-top:1.5rem;flex-wrap:wrap;">
+                                <button class="clinic-btn clinic-btn-outline"
+                                        :disabled="saving"
+                                        @click="saveSOAP(false)">
+                                    💾 Simpan Draft
+                                </button>
+                                <button class="clinic-btn clinic-btn-primary"
+                                        :disabled="saving"
+                                        @click="saveSOAP(true)">
+                                    ✓ Simpan &amp; Selesai
+                                </button>
+                            </div>
+
+                            <!-- Feedback -->
+                            <template x-if="saveMsg">
+                                <div :class="`clinic-toast ${saveMsgType}`"
+                                     style="position:static;transform:none;margin-top:1rem;display:inline-block;"
+                                     x-text="saveMsg"/>
+                            </template>
+                        </div>
+                    </div>
+                </template>
+            </div>
+        </xpath>
+    </template>
+</odoo>

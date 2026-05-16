@@ -1,0 +1,8 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_medicine_pharmacist,clinic.medicine pharmacist,model_clinic_medicine,clinic_core_saas.clinic_group_pharmacist,1,1,1,0
+access_medicine_manager,clinic.medicine manager,model_clinic_medicine,clinic_core_saas.clinic_group_manager,1,1,1,1
+access_medicine_doctor,clinic.medicine doctor,model_clinic_medicine,clinic_core_saas.clinic_group_doctor,1,0,0,0
+access_batch_pharmacist,clinic.medicine.batch pharmacist,model_clinic_medicine_batch,clinic_core_saas.clinic_group_pharmacist,1,1,1,0
+access_batch_manager,clinic.medicine.batch manager,model_clinic_medicine_batch,clinic_core_saas.clinic_group_manager,1,1,1,1
+access_stock_move_pharmacist,clinic.stock.move pharmacist,model_clinic_stock_move,clinic_core_saas.clinic_group_pharmacist,1,0,1,0
+access_stock_move_manager,clinic.stock.move manager,model_clinic_stock_move,clinic_core_saas.clinic_group_manager,1,1,1,1

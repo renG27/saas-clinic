@@ -1,0 +1,228 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="patient_dashboard_template" name="Patient Dashboard">
+        <t t-call="web.layout">
+            <t t-set="head_patient">
+                <title>Dashboard Pasien — <t t-esc="request.env.company.name"/></title>
+                <meta name="csrf-token" t-att-content="request.csrf_token()"/>
+            </t>
+        </t>
+        <div class="clinic-portal">
+            <div x-data="patientDashboard()" x-init="init()">
+
+                <!-- ── Header ─────────────────────────────────── -->
+                <header style="background:var(--clinic-primary);color:white;padding:1rem 1.25rem;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;">
+                        <div>
+                            <div style="font-size:0.85rem;opacity:0.85;">Selamat datang,</div>
+                            <div style="font-size:1.1rem;font-weight:700;" t-esc="partner.name"/>
+                        </div>
+                        <a href="/web/session/logout" style="color:white;opacity:0.8;font-size:0.85rem;">Keluar</a>
+                    </div>
+                </header>
+
+                <!-- ── Active Appointment Card ────────────────── -->
+                <t t-if="active_appointment">
+                    <div style="padding:1rem;">
+                        <div class="clinic-card" style="border:2px solid var(--clinic-primary);">
+                            <div style="font-size:0.8rem;color:var(--clinic-primary);font-weight:600;margin-bottom:0.5rem;">ANTREAN AKTIF HARI INI</div>
+
+                            <!-- Live Queue component -->
+                            <div x-data="patientQueue(ACTIVE_APPT_ID, VAPID_KEY)" x-init="init()">
+                                <div :class="bgColor" style="border-radius:10px;padding:1.5rem;text-align:center;margin-bottom:1rem;transition:background-color 0.5s;">
+                                    <div style="font-size:0.85rem;font-weight:600;margin-bottom:0.5rem;">NO. ANTREAN ANDA</div>
+                                    <div class="clinic-queue-number" style="font-size:5rem;" x-text="eta ? String(eta.queue_number).padStart(3,'0') : '...'"/>
+                                    <div style="font-size:1.3rem;font-weight:700;margin-top:0.5rem;" x-text="waitDisplay"/>
+                                    <div x-show="eta &amp;&amp; eta.people_before > 0" style="font-size:0.85rem;margin-top:0.25rem;opacity:0.8;">
+                                        <span x-text="eta?.people_before"/> orang di depan Anda
+                                    </div>
+                                </div>
+
+                                <!-- Push permission prompt -->
+                                <template x-if="!pushGranted">
+                                    <button class="clinic-btn clinic-btn-outline" style="width:100%;"
+                                            @click="requestPushPermission()">
+                                        🔔 Aktifkan notifikasi saat giliran tiba
+                                    </button>
+                                </template>
+                                <template x-if="pushGranted">
+                                    <div style="text-align:center;color:var(--clinic-primary);font-size:0.85rem;">
+                                        ✓ Notifikasi aktif — kami akan memberitahu Anda
+                                    </div>
+                                </template>
+                            </div>
+
+                            <div style="margin-top:0.75rem;font-size:0.85rem;color:#636E72;">
+                                Dokter: <strong t-esc="active_appointment.doctor_id.name"/>
+                            </div>
+                        </div>
+                    </div>
+                </t>
+
+                <!-- ── Booking Button ─────────────────────────── -->
+                <div style="padding:0 1rem 1rem;">
+                    <button class="clinic-btn clinic-btn-primary" style="width:100%;font-size:1.1rem;"
+                            @click="showBookingModal = true">
+                        + Buat Janji Baru
+                    </button>
+                </div>
+
+                <!-- ── Family Members ─────────────────────────── -->
+                <t t-if="partner.family_member_ids">
+                    <div style="padding:0 1rem 1rem;">
+                        <div style="font-weight:600;margin-bottom:0.75rem;">Anggota Keluarga</div>
+                        <div style="display:flex;gap:0.75rem;overflow-x:auto;padding-bottom:0.5rem;">
+                            <t t-foreach="partner.family_member_ids" t-as="member">
+                                <div style="text-align:center;min-width:72px;">
+                                    <div style="width:56px;height:56px;border-radius:50%;background:var(--clinic-primary);color:white;display:flex;align-items:center;justify-content:center;font-size:1.4rem;margin:0 auto 0.35rem;">
+                                        <t t-esc="member.name[:1].upper()"/>
+                                    </div>
+                                    <div style="font-size:0.8rem;font-weight:500;" t-esc="member.name.split()[0]"/>
+                                </div>
+                            </t>
+                        </div>
+                    </div>
+                </t>
+
+                <!-- ── Appointment History ────────────────────── -->
+                <div style="padding:0 1rem;">
+                    <div style="font-weight:600;margin-bottom:0.75rem;">Riwayat Kunjungan</div>
+
+                    <t t-if="not appointments">
+                        <div class="clinic-card" style="text-align:center;color:#636E72;padding:2rem;">
+                            Belum ada riwayat kunjungan
+                        </div>
+                    </t>
+
+                    <t t-foreach="appointments" t-as="appt">
+                        <div class="clinic-card" style="display:grid;grid-template-columns:1fr auto;gap:0.5rem;align-items:start;">
+                            <div>
+                                <div style="font-weight:600;" t-esc="appt.doctor_id.name"/>
+                                <div style="font-size:0.85rem;color:#636E72;">
+                                    <t t-esc="appt.appointment_date.strftime('%d %B %Y')"/>
+                                    <t t-if="appt.appointment_slot"> · <t t-esc="appt.appointment_slot.capitalize()"/></t>
+                                </div>
+                                <div style="font-size:0.8rem;margin-top:0.25rem;" t-esc="appt.name"/>
+                            </div>
+                            <span t-attf-class="state-#{appt.state}"
+                                  style="padding:0.25rem 0.6rem;border-radius:4px;font-size:0.8rem;font-weight:600;white-space:nowrap;">
+                                <t t-if="appt.state == 'done'">Selesai</t>
+                                <t t-elif="appt.state == 'waiting'">Menunggu</t>
+                                <t t-elif="appt.state == 'in_progress'">Diperiksa</t>
+                                <t t-elif="appt.state == 'cancel'">Dibatalkan</t>
+                                <t t-elif="appt.state == 'no_show'">Tidak Hadir</t>
+                                <t t-else="">Draft</t>
+                            </span>
+                        </div>
+                    </t>
+                </div>
+
+                <!-- ── Booking Modal ──────────────────────────── -->
+                <template x-if="showBookingModal">
+                    <div style="position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:200;display:flex;align-items:flex-end;"
+                         @click.self="showBookingModal = false">
+                        <div style="background:white;border-radius:20px 20px 0 0;padding:1.5rem;width:100%;max-height:90vh;overflow-y:auto;">
+                            <div style="font-size:1.2rem;font-weight:700;margin-bottom:1.25rem;">Buat Janji Baru</div>
+
+                            <!-- Dokter -->
+                            <div style="margin-bottom:1rem;">
+                                <label style="font-size:0.85rem;font-weight:600;display:block;margin-bottom:0.4rem;">Pilih Dokter</label>
+                                <select x-model="booking.doctor_id" style="width:100%;padding:0.75rem;border-radius:8px;border:1.5px solid #DFE6E9;font-size:1rem;">
+                                    <option value="">-- Pilih Dokter --</option>
+                                    <template x-for="d in doctors" :key="d.id">
+                                        <option :value="d.id" x-text="d.name + (d.specialty ? ' · ' + d.specialty : '')"/>
+                                    </template>
+                                </select>
+                            </div>
+
+                            <!-- Tanggal -->
+                            <div style="margin-bottom:1rem;">
+                                <label style="font-size:0.85rem;font-weight:600;display:block;margin-bottom:0.4rem;">Tanggal</label>
+                                <input type="date" x-model="booking.date"
+                                       :min="today"
+                                       style="width:100%;padding:0.75rem;border-radius:8px;border:1.5px solid #DFE6E9;font-size:1rem;"/>
+                            </div>
+
+                            <!-- Sesi -->
+                            <div style="margin-bottom:1rem;">
+                                <label style="font-size:0.85rem;font-weight:600;display:block;margin-bottom:0.4rem;">Sesi</label>
+                                <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:0.5rem;">
+                                    <template x-for="slot in ['pagi','siang','sore']" :key="slot">
+                                        <button
+                                            @click="booking.slot = slot"
+                                            :style="booking.slot === slot ? 'background:var(--clinic-primary);color:white;' : 'background:#F5F7FA;'"
+                                            style="padding:0.75rem;border-radius:8px;border:none;cursor:pointer;font-weight:600;text-transform:capitalize;"
+                                            x-text="slot"/>
+                                    </template>
+                                </div>
+                            </div>
+
+                            <!-- Tipe kunjungan -->
+                            <div style="margin-bottom:1.5rem;">
+                                <label style="font-size:0.85rem;font-weight:600;display:block;margin-bottom:0.4rem;">Tipe Kunjungan</label>
+                                <select x-model="booking.visit_type" style="width:100%;padding:0.75rem;border-radius:8px;border:1.5px solid #DFE6E9;font-size:1rem;">
+                                    <option value="new">Kunjungan Baru</option>
+                                    <option value="control">Kontrol</option>
+                                </select>
+                            </div>
+
+                            <button class="clinic-btn clinic-btn-primary" style="width:100%;font-size:1.1rem;"
+                                    @click="submitBooking()" :disabled="!booking.doctor_id || !booking.date || !booking.slot">
+                                Konfirmasi Janji
+                            </button>
+                        </div>
+                    </div>
+                </template>
+
+            </div>
+        </div>
+
+        <!-- Inject server-side data -->
+        <script>
+            const ACTIVE_APPT_ID = <t t-out="active_appointment.id if active_appointment else 'null'"/>;
+            const VAPID_KEY      = '<t t-esc="vapid_public_key"/>';
+            const TODAY          = '<t t-esc="str(today)"/>';
+
+            function patientDashboard() {
+                return {
+                    showBookingModal: false,
+                    doctors: [],
+                    today: TODAY,
+                    booking: { doctor_id: '', date: TODAY, slot: 'pagi', visit_type: 'new' },
+                    csrfToken: document.querySelector('meta[name="csrf-token"]')?.content || '',
+
+                    async init() {
+                        const resp = await fetch('/patient/doctors', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': this.csrfToken },
+                            body: JSON.stringify({ jsonrpc: '2.0', method: 'call', params: {} }),
+                        });
+                        const data = await resp.json();
+                        this.doctors = data.result?.doctors || [];
+                    },
+
+                    async submitBooking() {
+                        const resp = await fetch('/patient/appointment/create', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': this.csrfToken },
+                            body: JSON.stringify({ jsonrpc: '2.0', method: 'call', params: {
+                                doctor_id: this.booking.doctor_id,
+                                appointment_date: this.booking.date,
+                                slot: this.booking.slot,
+                                visit_type: this.booking.visit_type,
+                            }}),
+                        });
+                        const data = await resp.json();
+                        if (data.result?.success) {
+                            alert('Janji berhasil dibuat! No: ' + data.result.name);
+                            this.showBookingModal = false;
+                            window.location.reload();
+                        } else {
+                            alert('Gagal: ' + (data.result?.error || 'Terjadi kesalahan'));
+                        }
+                    },
+                };
+            }
+        </script>
+    </template>
+</odoo>

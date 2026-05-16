@@ -1,0 +1,186 @@
+/* ============================================================
+   CLINIC PORTAL — Base Styles
+   Mobile-first, clean, Halodoc/Gojek-inspired
+   ============================================================ */
+
+:root {
+    --clinic-primary: #00B894;
+    --clinic-primary-dark: #00845A;
+    --clinic-danger: #E74C3C;
+    --clinic-warning: #F39C12;
+    --clinic-info: #3498DB;
+    --clinic-bg: #F5F7FA;
+    --clinic-card: #FFFFFF;
+    --clinic-text: #2D3436;
+    --clinic-text-muted: #636E72;
+    --clinic-border: #DFE6E9;
+    --clinic-radius: 12px;
+    --clinic-shadow: 0 2px 12px rgba(0,0,0,0.08);
+}
+
+/* ── Reset & Base ────────────────────────────────────────── */
+.clinic-portal * { box-sizing: border-box; }
+.clinic-portal { background: var(--clinic-bg); min-height: 100vh; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
+
+/* ── Cards ───────────────────────────────────────────────── */
+.clinic-card {
+    background: var(--clinic-card);
+    border-radius: var(--clinic-radius);
+    box-shadow: var(--clinic-shadow);
+    padding: 1.25rem;
+    margin-bottom: 1rem;
+}
+
+/* ── Queue Number Display (Pasien) ───────────────────────── */
+.clinic-queue-number {
+    font-size: clamp(5rem, 20vw, 8rem);
+    font-weight: 700;
+    line-height: 1;
+    text-align: center;
+    color: var(--clinic-primary);
+}
+
+.clinic-eta-display {
+    font-size: 1.5rem;
+    font-weight: 600;
+    text-align: center;
+    padding: 1rem;
+    border-radius: var(--clinic-radius);
+    transition: background-color 0.5s ease;
+}
+
+/* ── State colors ────────────────────────────────────────── */
+.state-waiting    { background: #E8F5E9; color: #2E7D32; }
+.state-in_progress{ background: #FFEBEE; color: #C62828; animation: clinic-pulse 1s ease-in-out infinite; }
+.state-done       { background: #E3F2FD; color: #1565C0; }
+.state-no_show    { background: #FFF3E0; color: #E65100; }
+.state-cancel     { background: #EEEEEE; color: #616161; }
+
+/* ── Buttons ─────────────────────────────────────────────── */
+.clinic-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.75rem 1.5rem;
+    border-radius: 8px;
+    font-weight: 600;
+    font-size: 0.95rem;
+    border: none;
+    cursor: pointer;
+    transition: opacity 0.15s, transform 0.1s;
+    min-height: 48px;  /* touch target */
+}
+.clinic-btn:active { transform: scale(0.97); }
+.clinic-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.clinic-btn-primary  { background: var(--clinic-primary); color: white; }
+.clinic-btn-danger   { background: var(--clinic-danger); color: white; }
+.clinic-btn-warning  { background: var(--clinic-warning); color: white; }
+.clinic-btn-outline  { background: transparent; border: 2px solid var(--clinic-primary); color: var(--clinic-primary); }
+
+/* ── Assistant Board Kanban ──────────────────────────────── */
+.clinic-queue-item {
+    display: grid;
+    grid-template-columns: 3rem 1fr auto;
+    gap: 1rem;
+    align-items: center;
+    padding: 1rem;
+    border-radius: var(--clinic-radius);
+    border: 1.5px solid var(--clinic-border);
+    background: var(--clinic-card);
+    margin-bottom: 0.75rem;
+    transition: border-color 0.2s;
+}
+.clinic-queue-item:hover { border-color: var(--clinic-primary); }
+.clinic-queue-item.is-in-progress { border-color: var(--clinic-danger); background: #FFF5F5; }
+
+.clinic-queue-num {
+    width: 3rem;
+    height: 3rem;
+    border-radius: 50%;
+    background: var(--clinic-primary);
+    color: white;
+    font-weight: 700;
+    font-size: 1.1rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* ── TV Display ──────────────────────────────────────────── */
+.clinic-tv {
+    background: #0A1628;
+    color: white;
+    min-height: 100vh;
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+}
+
+.clinic-tv-header {
+    padding: 1.5rem 2rem;
+    background: #00B894;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.clinic-tv-serving {
+    font-size: clamp(4rem, 15vw, 10rem);
+    font-weight: 900;
+    text-align: center;
+    color: #00B894;
+    line-height: 1;
+    text-shadow: 0 0 40px rgba(0,184,148,0.5);
+}
+
+.clinic-tv-waiting-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+    gap: 1rem;
+    padding: 2rem;
+}
+
+.clinic-tv-queue-pill {
+    background: rgba(255,255,255,0.1);
+    border-radius: 8px;
+    padding: 0.75rem;
+    text-align: center;
+    font-size: 1.5rem;
+    font-weight: 700;
+}
+
+/* ── Notification toast ──────────────────────────────────── */
+.clinic-toast {
+    position: fixed;
+    bottom: 1.5rem;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 0.75rem 1.5rem;
+    border-radius: 2rem;
+    font-weight: 600;
+    z-index: 9999;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+    animation: toast-in 0.3s ease;
+}
+.clinic-toast.success { background: #00B894; color: white; }
+.clinic-toast.error   { background: #E74C3C; color: white; }
+.clinic-toast.info    { background: #3498DB; color: white; }
+
+/* ── Animations ──────────────────────────────────────────── */
+@keyframes clinic-pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.7; }
+}
+
+@keyframes toast-in {
+    from { opacity: 0; transform: translateX(-50%) translateY(1rem); }
+    to { opacity: 1; transform: translateX(-50%) translateY(0); }
+}
+
+/* ── Responsive ──────────────────────────────────────────── */
+@media (min-width: 768px) {
+    .clinic-queue-item {
+        grid-template-columns: 3rem 1fr auto auto auto;
+    }
+}

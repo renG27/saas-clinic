@@ -1,0 +1,57 @@
+version: '3.8'
+
+# ============================================================
+# CLINIC SAAS — WA GATEWAY STACK (TERPISAH)
+# Node.js Baileys multi-session microservice
+# Run: docker compose -f docker-compose.wa.yml up -d
+# ============================================================
+
+services:
+
+  wa-gateway:
+    build:
+      context: ./wa-gateway
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    container_name: clinic_wa_gateway
+    volumes:
+      - wa-sessions:/app/sessions    # Persistent Baileys auth per klinik
+      - ./wa-gateway/.env:/app/.env:ro
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      - REDIS_URL=redis://:${REDIS_PASSWORD}@clinic_redis:6379
+      - ODOO_CALLBACK_URL=${ODOO_INTERNAL_URL}/webhook/wa/status
+      - ODOO_CALLBACK_SECRET=${WA_WEBHOOK_SECRET}
+      - API_SECRET=${WA_GATEWAY_API_SECRET:?WA_GATEWAY_API_SECRET wajib diset}
+      - MAX_SESSIONS=${WA_MAX_SESSIONS:-50}
+      - LOG_LEVEL=${LOG_LEVEL:-info}
+    networks:
+      - clinic-internal  # join ke internal network agar bisa reach Redis + Odoo
+    expose:
+      - "3000"           # TIDAK publish ke host — hanya internal
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:3000/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "5"
+    deploy:
+      resources:
+        limits:
+          memory: 512M     # Baileys cukup berat, beri 512MB per instance
+          cpus: '0.5'
+
+volumes:
+  wa-sessions:
+    driver: local
+
+networks:
+  clinic-internal:
+    external: true         # Reuse network dari docker-compose.yml utama
+    name: clinic-internal

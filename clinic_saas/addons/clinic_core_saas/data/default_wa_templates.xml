@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <!--
+            Template default — noupdate=1 artinya tidak di-overwrite saat update module.
+            Admin klinik bisa edit via UI.
+        -->
+
+        <record id="tmpl_h_minus_1_default" model="clinic.wa.template">
+            <field name="name">Reminder H-1 (Default)</field>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="trigger_type">h_minus_1</field>
+            <field name="body_text">{Halo|Hai|Selamat malam} [Nama Pasien] 👋
+
+Kami mengingatkan bahwa Anda memiliki janji temu di [Nama Klinik] *besok*, [Tanggal] sesi [Sesi].
+
+Dokter: Dr. [Nama Dokter]
+
+Mohon hadir tepat waktu ya. {Balas OKE untuk konfirmasi kehadiran|Ketik SIAP jika akan hadir|Balas YA untuk konfirmasi jadwal} 🙏
+
+Terima kasih.</field>
+        </record>
+
+        <record id="tmpl_hari_h_default" model="clinic.wa.template">
+            <field name="name">Reminder Hari-H (Default)</field>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="trigger_type">hari_h</field>
+            <field name="body_text">{Selamat pagi|Halo|Hai} [Nama Pasien] ☀️
+
+Hari ini adalah jadwal kunjungan Anda ke [Nama Klinik].
+
+Dokter: Dr. [Nama Dokter]
+Sesi: [Sesi]
+
+Nomor antrean Anda akan dikirimkan saat Anda tiba dan melakukan check-in. Link live tracking antrean akan aktif saat itu.
+
+{Sampai jumpa!|Kami tunggu ya!|Semoga hari Anda menyenangkan!} 😊</field>
+        </record>
+
+        <record id="tmpl_panggilan_default" model="clinic.wa.template">
+            <field name="name">Panggilan Dokter (Default)</field>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="trigger_type">panggilan</field>
+            <field name="body_text">🔔 *[Nama Klinik]*
+
+{Yth.|Kepada} [Nama Pasien],
+
+*Giliran Anda telah tiba!* 
+
+No. Antrean: *[No Antrean]*
+Dokter: Dr. [Nama Dokter]
+
+Silakan menuju ruang periksa. Terima kasih atas kesabaran Anda 🙏</field>
+        </record>
+
+        <record id="tmpl_done_default" model="clinic.wa.template">
+            <field name="name">Selesai Periksa (Default)</field>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="trigger_type">done</field>
+            <field name="body_text">{Terima kasih|Hatur nuhun|Matur nuwun} telah mengunjungi [Nama Klinik], [Nama Pasien] 😊
+
+Semoga segera pulih dan sehat selalu.
+
+Jika ada pertanyaan terkait hasil pemeriksaan, jangan ragu menghubungi kami.
+
+Sampai jumpa di kunjungan berikutnya! 👋</field>
+        </record>
+
+    </data>
+</odoo>

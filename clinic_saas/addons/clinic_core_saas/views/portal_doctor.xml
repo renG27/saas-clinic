@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="doctor_workspace_template" name="Doctor Workspace">
+        <t t-call="web.layout">
+            <t t-set="head_doctor">
+                <title>Ruang Dokter — <t t-esc="employee.name"/></title>
+                <meta name="csrf-token" t-att-content="request.csrf_token()"/>
+            </t>
+        </t>
+        <div class="clinic-portal">
+            <div x-data="doctorWorkspace()" x-init="init()">
+
+                <!-- ── Header ─────────────────────────────────── -->
+                <header style="background:#2C3E50;color:white;padding:1rem 1.5rem;display:flex;justify-content:space-between;align-items:center;">
+                    <div>
+                        <div style="font-size:1rem;font-weight:700;">Dr. <t t-esc="employee.name"/></div>
+                        <div style="font-size:0.85rem;opacity:0.7;" t-esc="employee.specialty or 'Umum'"/>
+                    </div>
+                    <div style="text-align:right;">
+                        <div style="font-size:0.8rem;opacity:0.7;">Menunggu</div>
+                        <div style="font-size:1.4rem;font-weight:700;" t-esc="waiting_count"/>
+                    </div>
+                </header>
+
+                <!-- ── Current Patient ────────────────────────── -->
+                <t t-if="current_appointment">
+                    <div style="padding:1rem;">
+                        <div class="clinic-card" style="border-left:4px solid #E74C3C;">
+                            <div style="font-size:0.8rem;color:#E74C3C;font-weight:600;margin-bottom:0.75rem;">PASIEN SEKARANG</div>
+
+                            <div style="font-size:1.3rem;font-weight:700;margin-bottom:0.25rem;" t-esc="current_appointment.patient_id.name"/>
+                            <div style="font-size:0.85rem;color:#636E72;margin-bottom:1rem;">
+                                No. Antrean: <strong t-esc="current_appointment.queue_number"/> |
+                                <t t-esc="dict(current_appointment._fields['visit_type'].selection).get(current_appointment.visit_type, '')"/>
+                            </div>
+
+                            <!-- Catatan dasar (EMR add-on akan extend ini) -->
+                            <div style="margin-bottom:1rem;">
+                                <label style="font-size:0.85rem;font-weight:600;">Catatan Pemeriksaan</label>
+                                <textarea x-model="notes" placeholder="Tulis catatan pemeriksaan..."
+                                          style="width:100%;margin-top:0.5rem;padding:0.75rem;border-radius:8px;border:1.5px solid #DFE6E9;font-size:0.95rem;min-height:120px;resize:vertical;"/>
+                            </div>
+
+                            <!-- Action buttons -->
+                            <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem;">
+                                <button class="clinic-btn clinic-btn-outline"
+                                        @click="saveNotes(<t t-esc="current_appointment.id"/>)">
+                                    💾 Simpan Catatan
+                                </button>
+                                <button class="clinic-btn clinic-btn-danger"
+                                        @click="doneAndNext(<t t-esc="current_appointment.id"/>)">
+                                    ✓ Selesai → Berikutnya
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </t>
+
+                <!-- ── No Current Patient ─────────────────────── -->
+                <t t-if="not current_appointment">
+                    <div style="padding:1rem;">
+                        <div class="clinic-card" style="text-align:center;padding:3rem;color:#636E72;">
+                            <div style="font-size:2.5rem;margin-bottom:1rem;">⏳</div>
+                            <div style="font-size:1.1rem;font-weight:600;">
+                                <t t-if="waiting_count > 0">
+                                    Ada <t t-esc="waiting_count"/> pasien menunggu.
+                                    Minta asisten memanggil pasien berikutnya.
+                                </t>
+                                <t t-else="">
+                                    Tidak ada pasien menunggu hari ini.
+                                </t>
+                            </div>
+                        </div>
+                    </div>
+                </t>
+
+            </div>
+        </div>
+
+        <script>
+            function doctorWorkspace() {
+                return {
+                    notes: '',
+                    csrfToken: document.querySelector('meta[name="csrf-token"]')?.content || '',
+
+                    async init() {
+                        // Auto-refresh setiap 15 detik untuk deteksi pasien baru
+                        setInterval(() => window.location.reload(), 15000);
+                    },
+
+                    async saveNotes(appointmentId) {
+                        await this._post('/doctor/appointment/save', { appointment_id: appointmentId });
+                        alert('Catatan disimpan');
+                    },
+
+                    async doneAndNext(appointmentId) {
+                        await this._post('/doctor/appointment/save', {
+                            appointment_id: appointmentId,
+                            mark_done: true,
+                        });
+                        window.location.reload();
+                    },
+
+                    async _post(url, params) {
+                        const resp = await fetch(url, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': this.csrfToken },
+                            body: JSON.stringify({ jsonrpc: '2.0', method: 'call', params }),
+                        });
+                        return (await resp.json()).result || {};
+                    },
+                };
+            }
+        </script>
+    </template>
+</odoo>

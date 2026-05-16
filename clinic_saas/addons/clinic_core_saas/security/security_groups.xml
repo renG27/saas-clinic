@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+
+        <!-- ── Category ──────────────────────────────────────────── -->
+        <record id="module_category_clinic" model="ir.module.category">
+            <field name="name">Clinic SaaS</field>
+            <field name="sequence">100</field>
+        </record>
+
+        <!-- ── Groups ────────────────────────────────────────────── -->
+
+        <!-- Pasien: akses portal, lihat appointment sendiri -->
+        <record id="clinic_group_patient" model="res.groups">
+            <field name="name">Pasien</field>
+            <field name="category_id" ref="module_category_clinic"/>
+            <field name="comment">Akses portal pasien: booking, riwayat, live queue.</field>
+        </record>
+
+        <!-- Asisten / Perawat: kelola antrean, konfirmasi pasien -->
+        <record id="clinic_group_assistant" model="res.groups">
+            <field name="name">Asisten Klinik</field>
+            <field name="category_id" ref="module_category_clinic"/>
+            <field name="comment">Kelola antrean hari ini, panggil pasien, konfirmasi check-in.</field>
+        </record>
+
+        <!-- Dokter: lihat appointment in_progress milik sendiri -->
+        <record id="clinic_group_doctor" model="res.groups">
+            <field name="name">Dokter</field>
+            <field name="category_id" ref="module_category_clinic"/>
+            <field name="comment">Akses workspace dokter. Hanya lihat pasien yang sedang diperiksa.</field>
+        </record>
+
+        <!-- Manager / Owner: akses penuh satu klinik -->
+        <record id="clinic_group_manager" model="res.groups">
+            <field name="name">Manager Klinik</field>
+            <field name="category_id" ref="module_category_clinic"/>
+            <field name="implied_ids" eval="[(4, ref('clinic_group_assistant'))]"/>
+            <field name="comment">Akses penuh ke semua fitur satu klinik termasuk analytics dan settings.</field>
+        </record>
+
+        <!-- Kasir: akses billing/POS (dipakai clinic_billing_saas) -->
+        <record id="clinic_group_cashier" model="res.groups">
+            <field name="name">Kasir</field>
+            <field name="category_id" ref="module_category_clinic"/>
+            <field name="comment">Akses kasir POS, proses pembayaran.</field>
+        </record>
+
+        <!-- Apoteker: akses pharmacy dashboard (dipakai clinic_pharmacy_saas) -->
+        <record id="clinic_group_pharmacist" model="res.groups">
+            <field name="name">Apoteker</field>
+            <field name="category_id" ref="module_category_clinic"/>
+            <field name="comment">Kelola stok obat, batch, dan expired tracking.</field>
+        </record>
+
+    </data>
+</odoo>

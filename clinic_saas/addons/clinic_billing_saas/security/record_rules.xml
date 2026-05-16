@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <record id="rule_bill_company" model="ir.rule">
+            <field name="name">Bill: isolasi per company</field>
+            <field name="model_id" ref="model_clinic_bill"/>
+            <field name="groups" eval="[(4, ref('clinic_core_saas.clinic_group_cashier')),
+                                        (4, ref('clinic_core_saas.clinic_group_manager')),
+                                        (4, ref('clinic_core_saas.clinic_group_assistant'))]"/>
+            <field name="domain_force">
+                ['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]
+            </field>
+        </record>
+    </data>
+</odoo>

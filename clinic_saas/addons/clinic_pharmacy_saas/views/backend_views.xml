@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- clinic.medicine list -->
+    <record id="view_medicine_list" model="ir.ui.view">
+        <field name="name">clinic.medicine.list</field>
+        <field name="model">clinic.medicine</field>
+        <field name="arch" type="xml">
+            <list string="Master Obat" default_order="name">
+                <field name="name"/>
+                <field name="sku"/>
+                <field name="category"/>
+                <field name="uom"/>
+                <field name="total_stock"/>
+                <field name="price_sell" widget="monetary"/>
+                <field name="has_near_expiry" widget="boolean"/>
+                <field name="active" column_invisible="True"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_medicine_form" model="ir.ui.view">
+        <field name="name">clinic.medicine.form</field>
+        <field name="model">clinic.medicine</field>
+        <field name="arch" type="xml">
+            <form string="Obat">
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="name"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="sku"/>
+                            <field name="generic_name"/>
+                            <field name="category"/>
+                            <field name="uom"/>
+                        </group>
+                        <group>
+                            <field name="price_sell"/>
+                            <field name="price_buy"/>
+                            <field name="low_stock_threshold"/>
+                            <field name="total_stock" readonly="1"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                    </group>
+                    <field name="description" placeholder="Indikasi, kontraindikasi, cara pakai..."/>
+                    <notebook>
+                        <page string="Batch &amp; Stok">
+                            <field name="batch_count" readonly="1"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <div class="oe_chatter">
+                    <field name="message_follower_ids"/>
+                    <field name="message_ids"/>
+                </div>
+            </form>
+        </field>
+    </record>
+
+    <!-- clinic.medicine.batch list -->
+    <record id="view_batch_list" model="ir.ui.view">
+        <field name="name">clinic.medicine.batch.list</field>
+        <field name="model">clinic.medicine.batch</field>
+        <field name="arch" type="xml">
+            <list string="Batch Obat" default_order="expiry_date asc"
+                  decoration-danger="is_expired"
+                  decoration-warning="is_near_expiry and not is_expired">
+                <field name="medicine_id"/>
+                <field name="batch_number"/>
+                <field name="expiry_date"/>
+                <field name="days_to_expiry"/>
+                <field name="qty_available"/>
+                <field name="is_expired" widget="boolean"/>
+                <field name="is_near_expiry" widget="boolean"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- clinic.stock.move list -->
+    <record id="view_stock_move_list" model="ir.ui.view">
+        <field name="name">clinic.stock.move.list</field>
+        <field name="model">clinic.stock.move</field>
+        <field name="arch" type="xml">
+            <list string="Mutasi Stok" default_order="date desc">
+                <field name="date"/>
+                <field name="medicine_id"/>
+                <field name="batch_id"/>
+                <field name="move_type" widget="badge"
+                       decoration-success="move_type == 'in'"
+                       decoration-danger="move_type in ('out','loss')"/>
+                <field name="qty"/>
+                <field name="note"/>
+                <field name="appointment_id"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Menus & Actions -->
+    <menuitem id="menu_pharmacy" name="Apotek"
+              parent="clinic_core_saas.menu_clinic_root"
+              sequence="40"
+              groups="clinic_core_saas.clinic_group_pharmacist,clinic_core_saas.clinic_group_manager"/>
+
+    <record id="action_medicine" model="ir.actions.act_window">
+        <field name="name">Master Obat</field>
+        <field name="res_model">clinic.medicine</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <record id="action_batch" model="ir.actions.act_window">
+        <field name="name">Batch &amp; Stok</field>
+        <field name="res_model">clinic.medicine.batch</field>
+        <field name="view_mode">list</field>
+    </record>
+
+    <record id="action_stock_move" model="ir.actions.act_window">
+        <field name="name">Mutasi Stok</field>
+        <field name="res_model">clinic.stock.move</field>
+        <field name="view_mode">list</field>
+    </record>
+
+    <menuitem id="menu_pharmacy_medicine"   name="Master Obat" parent="menu_pharmacy" action="action_medicine"   sequence="10"/>
+    <menuitem id="menu_pharmacy_batch"      name="Batch Stok"  parent="menu_pharmacy" action="action_batch"      sequence="20"/>
+    <menuitem id="menu_pharmacy_stock_move" name="Mutasi Stok" parent="menu_pharmacy" action="action_stock_move" sequence="30"/>
+    <menuitem id="menu_pharmacy_dashboard"  name="Dashboard Apotek" parent="menu_pharmacy"
+              action="action_pharmacy_portal" sequence="5"/>
+
+    <record id="action_pharmacy_portal" model="ir.actions.act_url">
+        <field name="name">Dashboard Apotek</field>
+        <field name="url">/pharmacy/dashboard</field>
+        <field name="target">self</field>
+    </record>
+</odoo>

@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="tv_queue_template" name="TV Queue Display">
+        <!DOCTYPE html>
+        <html lang="id">
+        <head>
+            <meta charset="UTF-8"/>
+            <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+            <title><t t-esc="company.name"/> — Antrean</title>
+            <t t-call-assets="clinic_core_saas.assets_tv" lazy_load="True"/>
+            <style>
+                * { box-sizing: border-box; margin: 0; padding: 0; }
+                body { background: #0A1628; color: white; font-family: -apple-system, sans-serif; height: 100vh; overflow: hidden; }
+            </style>
+        </head>
+        <body>
+            <div x-data="tvQueue(COMPANY_ID, INITIAL_QUEUE)" x-init="init()">
+
+                <!-- ── Header ───────────────────────────────── -->
+                <header style="background:#00B894;padding:1rem 2rem;display:flex;justify-content:space-between;align-items:center;">
+                    <div style="display:flex;align-items:center;gap:1rem;">
+                        <div style="width:48px;height:48px;background:white;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.5rem;">🏥</div>
+                        <div>
+                            <div style="font-size:1.4rem;font-weight:700;" t-esc="company.name"/>
+                            <div style="font-size:0.9rem;opacity:0.85;">Sistem Antrean Digital</div>
+                        </div>
+                    </div>
+                    <div style="text-align:right;">
+                        <div style="font-size:2.5rem;font-weight:700;" x-text="currentTime"/>
+                        <div style="font-size:0.85rem;opacity:0.85;" x-text="today"/>
+                    </div>
+                </header>
+
+                <!-- ── Now Serving ──────────────────────────── -->
+                <div style="padding:2rem;text-align:center;">
+                    <div style="font-size:1rem;letter-spacing:0.3em;opacity:0.6;margin-bottom:0.5rem;">SEDANG DIPERIKSA</div>
+
+                    <template x-if="inProgress.length > 0">
+                        <div>
+                            <template x-for="appt in inProgress" :key="appt.id">
+                                <div style="margin-bottom:1.5rem;">
+                                    <div class="clinic-tv-serving" x-text="String(appt.queue_number).padStart(3,'0')"/>
+                                    <div style="font-size:1.2rem;opacity:0.8;margin-top:0.5rem;">
+                                        Dr. <span x-text="appt.doctor_id[1]"/>
+                                    </div>
+                                </div>
+                            </template>
+                        </div>
+                    </template>
+
+                    <template x-if="inProgress.length === 0">
+                        <div style="font-size:5rem;font-weight:900;color:#2D3436;padding:2rem;">---</div>
+                    </template>
+                </div>
+
+                <!-- ── Waiting List ──────────────────────────── -->
+                <div style="padding:0 2rem;">
+                    <div style="font-size:0.9rem;letter-spacing:0.2em;opacity:0.5;margin-bottom:1rem;">MENUNGGU</div>
+                    <div class="clinic-tv-waiting-list">
+                        <template x-for="appt in waiting" :key="appt.id">
+                            <div class="clinic-tv-queue-pill" x-text="String(appt.queue_number).padStart(3,'0')"/>
+                        </template>
+                        <template x-if="waiting.length === 0">
+                            <div style="color:#636E72;font-size:1rem;">Tidak ada antrean</div>
+                        </template>
+                    </div>
+                </div>
+
+                <!-- ── Footer ticker ────────────────────────── -->
+                <div style="position:fixed;bottom:0;left:0;right:0;background:#00B894;padding:0.6rem 1.5rem;font-size:0.9rem;display:flex;justify-content:space-between;">
+                    <span>Silakan ambil nomor antrean di meja resepsionis</span>
+                    <span>Total menunggu: <strong x-text="waiting.length"/></span>
+                </div>
+            </div>
+
+            <script>
+                const COMPANY_ID   = <t t-out="company.id"/>;
+                const INITIAL_QUEUE = <t t-out="queue_json"/>;
+            </script>
+        </body>
+        </html>
+    </template>
+</odoo>
